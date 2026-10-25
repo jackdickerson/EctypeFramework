@@ -1,0 +1,62 @@
+{
+  "contractVersion": 2,
+  "minFrameworkVersion": "0.29.0",
+  "roleId": "jack.voidcrew.ectype.testharness.tester",
+  "roleName": "Harness Tester",
+  "roleDesc": "Test role of the Ectype test harness. Never ship it to players.",
+  "color": "#B07A2E",
+
+  "hero": {
+    "key": "hero",
+    "name": "Harness Tester",
+    "desc": "You accelerate slightly faster.",
+    "mods": [
+      [ { "stat": "MotorAcceleration", "type": "percent", "value": 0.05 } ]
+    ]
+  },
+
+  "perks": [
+    {
+      "key": "aboard-hull",
+      "name": "Aboard Hull",
+      "desc": "The ship your character is aboard, while it is on your side, has more <color=#FFD700>hull</color>.",
+      "row": 1, "col": 0, "target": "characterAboard",
+      "mods": [ [ { "stat": "MaxHitPoints", "type": "percent", "value": 0.10 } ] ]
+    },
+    {
+      "key": "seat-fleet",
+      "name": "Seat Fleet",
+      "desc": "While you are seated, every ship on the seat's side has more <color=#FFD700>Shield Absorption</color>.",
+      "row": 1, "col": 1, "target": "seatFleet",
+      "mods": [ [ { "stat": "ShieldAbsorption", "type": "percent", "value": 0.10 } ] ]
+    },
+    {
+      "key": "own-ship",
+      "name": "Own Ship",
+      "desc": "While aboard your own crew ship, you accelerate faster.",
+      "row": 1, "col": 2, "target": "character", "when": "onOwnShip",
+      "mods": [ [ { "stat": "MotorAcceleration", "type": "percent", "value": 0.10 } ] ]
+    },
+    {
+      "key": "fleet-hull",
+      "name": "Fleet Hull",
+      "desc": "Every ship on your side has more <color=#FFD700>hull</color>; the bonus is split among them.",
+      "row": 2, "col": 0, "wide": true, "target": "characterFleet", "distribution": "split",
+      "mods": [ [ { "stat": "MaxHitPoints", "type": "percent", "value": 0.30 } ] ]
+    },
+    {
+      "key": "ally-ship",
+      "name": "Ally Ship",
+      "desc": "While aboard an allied ship that is not your crew ship, you accelerate faster.",
+      "row": 3, "col": 0, "target": "character", "when": "onAllyShip",
+      "mods": [ [ { "stat": "MotorAcceleration", "type": "percent", "value": 0.15 } ] ]
+    },
+    {
+      "key": "enemy-ship",
+      "name": "Enemy Ship",
+      "desc": "While aboard an enemy ship, you accelerate faster.",
+      "row": 3, "col": 1, "target": "character", "when": "onEnemyShip",
+      "mods": [ [ { "stat": "MotorAcceleration", "type": "percent", "value": 0.20 } ] ]
+    }
+  ]
+}

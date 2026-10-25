@@ -1,0 +1,57 @@
+<Project>
+  <!--
+    Build settings for the test harness alone. MSBuild imports only the nearest
+    Directory.Build.props, so this file keeps the framework's own, two folders up, from
+    applying here, and the framework's EctypeFramework.csproj compiles src\*.cs only, so it
+    never picks up this folder.
+
+    The game folder is found as the framework's build finds it, and the framework's own
+    Local.props (repository root, gitignored) is read first, so a machine that builds the
+    framework builds the harness with no further setup.
+  -->
+
+  <Import Project="$(MSBuildThisFileDirectory)..\..\Local.props" Condition="Exists('$(MSBuildThisFileDirectory)..\..\Local.props')" />
+
+  <!-- Highest first: -p:VoidCrewDir=..., Local.props, VOID_CREW_DIR, Steam's default library. -->
+  <PropertyGroup>
+    <VoidCrewDir Condition="'$(VoidCrewDir)' == ''">$(VOID_CREW_DIR)</VoidCrewDir>
+    <EctypeSteamPath Condition="'$(VoidCrewDir)' == '' and '$(OS)' == 'Windows_NT'">$([MSBuild]::GetRegistryValueFromView('HKEY_CURRENT_USER\Software\Valve\Steam', 'SteamPath', null, RegistryView.Registry32, RegistryView.Default))</EctypeSteamPath>
+    <VoidCrewDir Condition="'$(VoidCrewDir)' == '' and '$(EctypeSteamPath)' != ''">$(EctypeSteamPath.Replace('/', '\'))\steamapps\common\Void Crew</VoidCrewDir>
+    <VoidCrewDir Condition="'$(VoidCrewDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Void Crew</VoidCrewDir>
+    <ManagedDir>$(VoidCrewDir)\Void Crew_Data\Managed</ManagedDir>
+    <BepInExCoreDir>$(VoidCrewDir)\BepInEx\core</BepInExCoreDir>
+    <!-- The framework built from this repository. Override with -p:FrameworkDll=<path>. -->
+    <FrameworkDll Condition="'$(FrameworkDll)' == ''">$(MSBuildThisFileDirectory)..\..\bin\Release\EctypeFramework.dll</FrameworkDll>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <DebugType>portable</DebugType>
+    <IsPackable>false</IsPackable>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- Never copy a referenced game, BepInEx or framework assembly into the output. -->
+  <ItemDefinitionGroup>
+    <Reference>
+      <Private>false</Private>
+    </Reference>
+  </ItemDefinitionGroup>
+
+  <Target Name="HarnessCheckInputs" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(ManagedDir)\Assembly-CSharp.dll')"
+           Text="Void Crew not found at '$(VoidCrewDir)'. Set -p:VoidCrewDir=&quot;&lt;path&gt;&quot;, a VoidCrewDir in the repository's Local.props, or the VOID_CREW_DIR environment variable." />
+    <Error Condition="!Exists('$(BepInExCoreDir)\BepInEx.dll')"
+           Text="BepInEx not found at '$(BepInExCoreDir)'. Install BepInEx 5 into the game folder." />
+    <Error Condition="!Exists('$(FrameworkDll)')"
+           Text="EctypeFramework.dll not found at '$(FrameworkDll)'. Build the framework first (dotnet build -c Release -p:DevTools=true at the repository root), or set -p:FrameworkDll=&lt;path&gt;." />
+  </Target>
+</Project>

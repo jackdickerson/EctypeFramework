@@ -64,7 +64,7 @@ Framework dev build plus the harness, one player, the hub, then one mission.
 | 1.23 | Press **F5 Hull factor 1x** | the maximum returns to base; `Current` reads none | J8 withdrawal |
 | 1.24 | Look at each in turn and press **D11 Classify**: a module's power switch, the central computer's switch, a breaker, a power-line switch, the airlock pressurise lever, the airlock safety override | `[Harness] D11 <object> -> ModulePowerSwitch`, `ShipPowerSwitch`, `Breaker`, `PowerLineSwitch`, `AirlockPressurize`, `AirlockSafety`. Write down any that read `OtherPowerSwitch`. | J1 kinds on stock parts (breakers and power lines are wired in prefabs and never seen in game) |
 | 1.25 | Press **D11 Classify** on a module's switch in a module built moments ago | the first answer may be `OtherPowerSwitch`; within 2 s it reads `ModulePowerSwitch` | J1 provisional answer is not cached |
-| 1.26 | Press **E1**, **E2 +50** and **E3 Next choices** in the hub, then start a mission | `[Harness] E1 applied <n>`; `[Harness] E2 ArrivalSpread now <v> (Room, the host's)`; `[Harness] E3 choices count <k> slots [...]`. The values survive the mission start. | session data, host value, host room value on the host |
+| 1.26 | Press **E1**, **E2 +50** and **E3 Next choices** in the hub, then start a mission | `[Harness] E1 applied <n>`; `[Harness] E2 ArrivalSpread now <v> (LocalConfig, the host's)` (the host reads its own config); `[Harness] E3 choices count <k> slots [...]`. The values survive the mission start. | session data, host value, host room value on the host |
 | 1.27 | Press **H1 Topology** | `ships 1 provider single`, this player's crew ship and aboard ship | topology, vanilla |
 | 1.28 | Read the whole log | no unexpected `[Error]`, no `FAILED`, no `NOT RUN` | clean start |
 
@@ -104,7 +104,7 @@ H and C, dev build and harness on both, VoidManager on both.
 | 3.10 | H: **B7 Apply then remove within the window** | the status stays gone on both | removal drops the queued batch |
 | 3.11 | H: **B8 Suspend abilities on nearest NPC** | both clients see the NPC's ability effects lift for 5 s | `SuspendsAbilities` |
 | 3.12 | C: **B9 Door access (MasterOnly)** | C: `[Harness] B9 ... NotMaster PASS`; H logs nothing | MasterOnly locally |
-| 3.13 | H: **B9 Door access** with tag 1 | both: `[Harness] B9 instance applied on <ship> tag 1 created`; `B16 List live statuses` on C shows the same tag and end time | MasterOnly from the master, tag |
+| 3.13 | H: **B9 Door access** with tag 1 | both: `[Harness] B9 applied on <ship> tag 1 created`; `B16 List live statuses` on C shows the same tag and end time | MasterOnly from the master, tag |
 | 3.14 | H: **B10 Sabotage nearest power drain** (20 s) | both: `[Harness] B10 validator added on <drain>`. A running drain switches off. Nobody can switch it on (C tries: refused). After 20 s both log `validator removed` and the drain works again. | part status, validator on every client |
 | 3.15 | H: **B11 Sabotage two drains together** | after 20 s, both clients log `validator removed` for both drains in the same frame | review H1: removal callbacks that list live statuses |
 | 3.16 | H: **B12 Remove then re-apply within 100 ms** | the status is live on both afterwards | review M1: remover's timestamp |
@@ -122,7 +122,7 @@ template refuses.
 | --- | --- | --- | --- |
 | 3.20 | H: **C1 Guard on self** | `Guard on` on H only; H takes half damage for 10 s | local status |
 | 3.21 | H 3 m from C in clear sight: **C2 Request slow** | C: `applied on request from actor <H> (3 s, magnitude 1, <d> m)`; H: `answered None`; C moves slower for 3 s; H sees the presentation copy | request, answer, presentation |
-| 3.22 | Same at 5.5 m | C refuses `OutOfRange`; H: `refused by their client: OutOfRange` | target judges inside the tolerance |
+| 3.22 | Same at 5.5 m | C refuses `OutOfRange`; H: `[Harness] C2 answered OutOfRange` | target judges inside the tolerance |
 | 3.23 | Same at 7 m | H: `refused here: OutOfRange`; nothing reaches C | requester-side limit |
 | 3.24 | Same at 3 m with a bulkhead between | `NoLineOfSight` | line of sight |
 | 3.25 | H: **C3 Request twice within 2 s** | the second is `RateLimited` on H | rate |
@@ -132,7 +132,7 @@ template refuses.
 | 3.29 | H: **C6 Punch** at 2.4 m, then at 2.7 m | 2.4 m: C logs `[Harness] C6 OnRequestApplied requester <H> magnitude <m>`. 2.7 m: refused `OutOfRange`. | J2 baseline |
 | 3.30 | H: **F7 Reach 1.2x** (contributes `MeleeReach` to every character), then **C6 Punch** at 2.9 m | accepted on C | J2 limits from the requester's replica |
 | 3.31 | H: **F7 off**, then **C7 Reach buff as a character status on self**, then **C6** at 2.9 m | H's own check passes, and C refuses `OutOfRange` | documented gap: status buffs never reach the target's replica |
-| 3.32 | C: **C8 MasterOnly status on self** | refused `Stance`. H dead (let a hostile kill H), then H: **C8**: accepted. | review L4: judged by actor before character checks |
+| 3.32 | C: **C8 MasterOnly status** | C: `C8 ... -> Stance PASS`; nothing sent. H dead (let a hostile kill H), then H: **C8**: C accepts, and H logs `answered None PASS`. | review L4: judged by actor before character checks |
 
 ### 3d. Interaction gate
 
@@ -229,7 +229,7 @@ Two teams, BLUE and RED, one or two ships each, plus a spectator client for 6.9.
 | 6.1 | BLUE: **B1** on a RED ship (the harness picks the nearest enemy player ship when no NPC is near) | applied everywhere | Hostile across teams |
 | 6.2 | BLUE: **B2** on its own ship | `Stance PASS` locally; nothing sent | Hostile own side |
 | 6.3 | BLUE: **B3** on its own ship, **B4** on a RED ship | own ship applied; RED ship refused `Stance` | Friendly |
-| 6.4 | H: **B9 Door access** on a RED ship with tag = BLUE's team; a second B9 from H with RED's team (a separate key per team) | both windows live on every client with their own tags; **B16** lists both | the hack window, one key per team |
+| 6.4 | H: **B9 Door access** on a RED ship with BLUE's team typed in the B9 tag field; a second B9 from H with RED's team typed (a separate key per team) | both windows live on every client with their own tags; **B16** lists both | the hack window, one key per team |
 | 6.5 | H: **B10 Sabotage** a RED panel; a RED player tries it | refused for everyone, released after 20 s | sabotage across teams |
 | 6.6 | **B15 TargetForce status** on a RED ship | RED players see the marker; BLUE players log `hidden by visibility TargetForce` | visibility |
 | 6.7 | BLUE requests **C6 Punch** on a RED player | RED: `C6 OnRequestApplied`; BLUE: `answered None` | Hostile character status across teams |
@@ -264,13 +264,14 @@ be judged on this client, the line adds `PASS` or `FAIL (expected <x>)`. Targets
 press time: "nearest NPC" is the nearest hostile NPC ship or turret within 1 km, "nearest player
 ship" is the nearest player ship other than this player's own (falling back to its own in
 co-op), "nearest crewmate" is the nearest other player character within 10 m, and "what I look
-at" is a raycast from the camera to the first interactable within 3 m. A button with no target
-logs `no target` and does nothing.
+at" is a raycast from the camera to the first interactable within 3 m. "This player's team" is
+the faction under a team match and 1 otherwise. A button with no target logs `no target` and does
+nothing.
 
 | Id | Button | What it does |
 | --- | --- | --- |
 | S1 | Dump state | the window title's facts, every harness registration and its state, every readout below |
-| S2 | Mark | writes a numbered mark line, with an optional row id typed in the window |
+| S2 | Mark | writes a numbered mark line, with the row id typed in tab S's field, if any |
 | A1 | Bad ids (unreleased APIs) | registers, with non-conforming ids, an interaction gate, a session data key, a host room value, a stat contribution and a mutator owner; PASS when all five are refused |
 | A2 | Old-style ids (released APIs) | registers an enemy status, a timed stat contribution, a HUD button and a loot drop with pre-J7 ids; PASS when each is registered (with its warning) |
 | B1 | Hostile slow on nearest NPC | applies the Hostile slow (5 s, marker); falls back to the nearest enemy player ship |
@@ -280,9 +281,9 @@ logs `no target` and does nothing.
 | B6 | Remove on nearest NPC | `TryRemove` of every harness status on it |
 | B7 | Apply then remove within the window | coalesced apply, removal 50 ms later |
 | B8 | Suspend abilities on nearest NPC | a `SuspendsAbilities` status for 5 s |
-| B9 | Door access (MasterOnly) | MasterOnly status on the nearest player ship for 30 s, tag = this player's team (1 in co-op), one key per team; expects `NotMaster` on a client |
+| B9 | Door access (MasterOnly) | MasterOnly status on the nearest player ship for 30 s, tag = the team typed in tab B's B9 field, else this player's team (1 in co-op). One key per team: eight keys, chosen by the tag modulo 8. Expects `NotMaster` on a client. |
 | B10 | Sabotage nearest power drain | MasterOnly part status on the nearest `PowerDrain` for 20 s. Its instance callbacks add and remove a `ChangeValidators` refusal on `IsOn` on every client, and switch the drain off on its owner when the status is created. |
-| B11 | Sabotage two drains together | B10 on the two nearest drains in one frame. The removal callback calls `GetActive`. |
+| B11 | Sabotage two drains together | B10 on the two nearest drains in one frame. The removal callback calls `GetActive` and logs `B11 GetActive inside the removal callback: <n> sabotage status(es) live`. |
 | B12 | Remove then re-apply | on the B10 status: remove, then re-apply 80 ms later |
 | B13 | Re-apply inside the removal callback | arms a one-shot re-apply in `OnInstanceRemoved`, then removes |
 | B14 | Tags 1, 1, 2 in one window | coalesced tagged applications |
@@ -296,14 +297,14 @@ logs `no target` and does nothing.
 | C5 | Request (refuses seated) | a twin template with `RefuseSeated = true` |
 | C6 | Punch | Hostile request status. `MaxRange` 2.6 m, `MinInterval` 0.45 s, `Burst` 2. `MaxRangeFor` and `MinIntervalFor` scale by the requester's `MeleeReach` and `MeleeCooldown`. `OnRequestApplied` logs the requester and magnitude. |
 | C7 | Reach buff as a character status | a status on self adding `MeleeReach` x1.2 |
-| C8 | MasterOnly status on self | a MasterOnly character status requested on this player's own character |
+| C8 | MasterOnly status | a MasterOnly character status requested on every other player's character, or on this player's own when alone. On a client that is not the master: expects `Stance`, nothing sent. On the master: expects the answer `None`, dead or alive. |
 | D1-D10 | Gate toggles | host-only helm; refuse helm for the host; refuse `CarryablePickup` for non-hosts; refuse `SocketRelease` for non-hosts; refuse `ShipPowerSwitch`; refuse `ModulePowerSwitch`; refuse any power switch (`IsPowerSwitch`); refuse `AirlockSafety`; refuse `AirlockPressurize`; refuse `Minigame` |
 | D11 | Classify | `InteractionGate.Classify` on what I look at: object name, kind |
 | D12 | RpcContext probe | `RpcContext.Enable()` and a postfix on the power drain's request RPC that logs `Source`, `SenderActor`, `ViewId`, `FromAbsentPlayer` |
 | E1 | Session data counter | key whose host value is a counter raised at each session; logs `apply` |
 | E2 | ArrivalSpread +50 / -50 | host edits the harness's own config entry, carried by `SessionData.HostValue` |
 | E3 | Next choices | host sets a `HostRoomValue` of a small class (count, list of ints); every client logs `Changed` |
-| E4 | Two values, one frame | host sets one value in `Update` and another in `OnGUI` of the same frame; clients log once both are in |
+| E4 | Two values, one frame | on the frame after the press, the host sets one value in `Update` and the other in `OnGUI` of that same frame. A client's handler logs both values with `PASS` when both are in. The host's handler runs inside its own `Set` and logs without a verdict. |
 | E5 | Forge once | this client writes the E3 room property directly |
 | E6 | Forge flood | E5 every frame while on |
 | E7 | Make me master | `SetMasterClient` to this player |
@@ -314,9 +315,9 @@ logs `no target` and does nothing.
 | F5 | Hull factor 1x / 2x / 4x | host sets a `HostRoomValue<float>`. A lasting contribution on every player ship's `MaxHitPoints` reads it and is refreshed when it changes. Logs every ship's maximum and current hull, and each ship's hull at spawn. |
 | F6 | Character max HP 1x / 2x | the same, on every character's `MaxHitPoints`; logs this player's health attribute maximum and current value |
 | F7 | Reach 1.2x | the same, on every character's `MeleeReach` |
-| F8 | (start-up) Mutators | registers Harness Surge (`HostileSpawnScale` x1.5), and a second mutator whose explicit GUID copies a vanilla mutator's (expected refused) |
-| G1 | (start-up) Harness Heatsink | a published carryable cloned from a stock heatsink, listed |
-| G2 | (start-up) Harness Terminal | a published carryable with `IsComponent = true`, `ItemCategory = Resources_Support` and resource crafting, added to the fabricator through a `FabricatorData` constructor postfix |
+| F8 | (start-up) Mutators | registers Harness Surge (`HostileSpawnScale` x1.5) at start-up, and, as soon as the game's mutator table has loaded, a second mutator whose explicit GUID copies the first vanilla mutator's (expected refused). The vanilla GUID is read from the game's table, which does not exist at `Awake`. |
+| G1 | (start-up) Harness Heatsink | a published carryable cloned from the stock heatsink, listed, added to the fabricator by the same postfix as G2. Publishing does not put an item in any fabricator shop, so a listed item needs the entry too. |
+| G2 | (start-up) Harness Terminal | a published carryable cloned from the stock heatsink with `IsComponent = true`, `ItemCategory = Resources_Support` and resource crafting, added to the fabricator through a `FabricatorData` constructor postfix |
 | G3 | ModContent dump | every `ModContent` entry |
 | H1 | Topology | for every player: crew ship number, aboard ship, team, team match, living ships, provider |
 | H2 | (start-up) Harness Tester role | the embedded data-only role described in setup 5 |

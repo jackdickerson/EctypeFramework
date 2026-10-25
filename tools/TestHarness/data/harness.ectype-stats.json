@@ -1,0 +1,29 @@
+{
+  "$comment": "The harness's valid stats file: owner is the harness's plugin GUID.",
+  "owner": "jack.voidcrew.ectype.testharness",
+  "stats": [
+    {
+      "name": "ProbeField",
+      "kind": "field",
+      "default": 7,
+      "collection": "character",
+      "display": "Harness Probe Field",
+      "tooltip": "A field the test harness reads; changes nothing."
+    },
+    {
+      "name": "ShipProbe",
+      "kind": "factor",
+      "collection": "ship",
+      "display": "Harness Ship Probe",
+      "tooltip": "A factor the test harness reads; changes nothing."
+    },
+    {
+      "name": "SupplyDropInterval",
+      "kind": "factor",
+      "collection": "session",
+      "display": "Harness Supply Drop Interval",
+      "tooltip": "The session factor the harness's F2, F3 and F4 contribute to.",
+      "lowerIsBetter": true
+    }
+  ]
+}
