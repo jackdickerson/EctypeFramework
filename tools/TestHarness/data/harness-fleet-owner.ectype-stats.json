@@ -1,0 +1,11 @@
+{
+  "$comment": "Deliberately invalid: the owner is not a plugin this assembly declares, so the framework must refuse the whole file.",
+  "owner": "fleet",
+  "stats": [
+    {
+      "name": "HarnessBogus",
+      "kind": "factor",
+      "collection": "session"
+    }
+  ]
+}

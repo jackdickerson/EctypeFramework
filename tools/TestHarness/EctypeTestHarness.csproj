@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The in-game test harness. A test tool: never shipped to players. No VoidManager
+       reference, so it runs in the rooms setup 2 and 4 of TEST-SCRIPT.md test. -->
+  <PropertyGroup>
+    <AssemblyName>EctypeTestHarness</AssemblyName>
+    <RootNamespace>EctypeTestHarness</RootNamespace>
+    <Version>0.31.0</Version>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="src\*.cs" />
+    <!-- The framework finds stats files and role manifests by these resource-name suffixes. -->
+    <EmbeddedResource Include="data\harness.ectype-stats.json" LogicalName="EctypeTestHarness.harness.ectype-stats.json" />
+    <EmbeddedResource Include="data\harness-fleet-owner.ectype-stats.json" LogicalName="EctypeTestHarness.harness-fleet-owner.ectype-stats.json" />
+    <EmbeddedResource Include="data\harness-tester.ectype-role.json" LogicalName="EctypeTestHarness.harness-tester.ectype-role.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="EctypeFramework"                       HintPath="$(FrameworkDll)" />
+    <Reference Include="BepInEx"                               HintPath="$(BepInExCoreDir)\BepInEx.dll" />
+    <Reference Include="0Harmony"                              HintPath="$(BepInExCoreDir)\0Harmony.dll" />
+
+    <Reference Include="Assembly-CSharp"                       HintPath="$(ManagedDir)\Assembly-CSharp.dll" />
+    <Reference Include="Assembly-CSharp-firstpass"             HintPath="$(ManagedDir)\Assembly-CSharp-firstpass.dll" />
+    <Reference Include="VoidCrewCommon"                        HintPath="$(ManagedDir)\VoidCrewCommon.dll" />
+    <Reference Include="ResourceAssets"                        HintPath="$(ManagedDir)\ResourceAssets.dll" />
+    <Reference Include="PALCore"                               HintPath="$(ManagedDir)\PALCore.dll" />
+
+    <Reference Include="Opsive.UltimateCharacterController"     HintPath="$(ManagedDir)\Opsive.UltimateCharacterController.dll" />
+    <Reference Include="Opsive.Shared"                         HintPath="$(ManagedDir)\Opsive.Shared.dll" />
+    <Reference Include="Opsive.Shared.Events"                  HintPath="$(ManagedDir)\Opsive.Shared.Events.dll" />
+    <Reference Include="Opsive.Shared.Game"                    HintPath="$(ManagedDir)\Opsive.Shared.Game.dll" />
+    <Reference Include="Opsive.Shared.Utility"                 HintPath="$(ManagedDir)\Opsive.Shared.Utility.dll" />
+
+    <Reference Include="PhotonUnityNetworking"                 HintPath="$(ManagedDir)\PhotonUnityNetworking.dll" />
+    <Reference Include="PhotonRealtime"                        HintPath="$(ManagedDir)\PhotonRealtime.dll" />
+    <Reference Include="Photon3Unity3D"                        HintPath="$(ManagedDir)\Photon3Unity3D.dll" />
+
+    <Reference Include="Newtonsoft.Json"                       HintPath="$(ManagedDir)\Newtonsoft.Json.dll" />
+    <Reference Include="Sirenix.Serialization"                 HintPath="$(ManagedDir)\Sirenix.Serialization.dll" />
+    <Reference Include="Sirenix.OdinInspector.Attributes"      HintPath="$(ManagedDir)\Sirenix.OdinInspector.Attributes.dll" />
+    <Reference Include="Unity.InputSystem"                     HintPath="$(ManagedDir)\Unity.InputSystem.dll" />
+    <Reference Include="Unity.Addressables"                    HintPath="$(ManagedDir)\Unity.Addressables.dll" />
+    <Reference Include="Unity.ResourceManager"                 HintPath="$(ManagedDir)\Unity.ResourceManager.dll" />
+
+    <Reference Include="UnityEngine"                           HintPath="$(ManagedDir)\UnityEngine.dll" />
+    <Reference Include="UnityEngine.CoreModule"                HintPath="$(ManagedDir)\UnityEngine.CoreModule.dll" />
+    <Reference Include="UnityEngine.IMGUIModule"               HintPath="$(ManagedDir)\UnityEngine.IMGUIModule.dll" />
+    <Reference Include="UnityEngine.PhysicsModule"             HintPath="$(ManagedDir)\UnityEngine.PhysicsModule.dll" />
+    <Reference Include="UnityEngine.TextRenderingModule"       HintPath="$(ManagedDir)\UnityEngine.TextRenderingModule.dll" />
+    <Reference Include="UnityEngine.UIElementsModule"          HintPath="$(ManagedDir)\UnityEngine.UIElementsModule.dll" />
+    <Reference Include="UnityEngine.ImageConversionModule"     HintPath="$(ManagedDir)\UnityEngine.ImageConversionModule.dll" />
+  </ItemGroup>
+
+</Project>
