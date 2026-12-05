@@ -1,3 +1,7 @@
+## 0.31.1
+
+Fixes a fault in 0.31.0 that could leave the game unable to connect to any server, and mods going unnoticed when VoidManager is not installed.
+
 ## 0.31.0
 
 Mods can give every ship or every player a lasting bonus, such as a tougher hull for a team match. Every player's game applies it as each ship or player appears, so new ships and players start at their full, larger maximum and every bar agrees.
