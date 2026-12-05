@@ -82,6 +82,24 @@ namespace EctypeTestHarness
             return best;
         }
 
+        /// <summary>The nearest hostile NPC within 1 km that has an ability to suspend. Swarm
+        /// fighters and plain drones have none, so suspending them proves nothing.</summary>
+        internal static OrbitObject NearestNpcWithAbilities()
+        {
+            object me = (object)Me ?? PhotonNetwork.LocalPlayer;
+            Vector3 o = Origin;
+            OrbitObject best = null;
+            float bestD = NpcRange;
+            foreach (SpaceCraft c in Object.FindObjectsOfType<SpaceCraft>())
+            {
+                if (c == null || c is PlayerControlledShip || c.IsDestroyed) continue;
+                if (me == null || !Topology.Hostile(me, c)) continue;
+                float d = Vector3.Distance(o, c.transform.position);
+                if (d < bestD && EnemyAbilities.HasAny(c)) { bestD = d; best = c; }
+            }
+            return best;
+        }
+
         /// <summary>The nearest player ship on another side from this player, any distance.</summary>
         internal static PlayerControlledShip NearestEnemyPlayerShip()
         {

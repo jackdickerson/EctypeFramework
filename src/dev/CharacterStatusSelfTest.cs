@@ -534,7 +534,9 @@ namespace Ectype
                               " from " + weak.ToString("0.##") + ", expected lower");
 
                 // An OnRemoved that applies the same key again starts a fresh status and leaks
-                // no modifier from the ended one.
+                // no modifier from the ended one. The extend status stays live for the death
+                // check below, so the baseline is read here, with its modifier in.
+                float beforeRelapse = Accel(character);
                 int relapses = 0;
                 CharacterStatuses.Register(new CharacterStatusDef(RelapseKey)
                 {
@@ -550,9 +552,9 @@ namespace Ectype
                 CharacterStatuses.Remove(character, RelapseKey);
                 if (relapseStacks != 1)
                     fails.Add("a re-apply from OnRemoved left " + relapseStacks + " stack(s), expected a fresh status with 1");
-                if (Math.Abs(Accel(character) - before) > 0.001f)
+                if (Math.Abs(Accel(character) - beforeRelapse) > 0.001f)
                     fails.Add("a re-apply from OnRemoved leaked a modifier: MotorAcceleration " +
-                              Accel(character).ToString("0.##") + ", expected " + before.ToString("0.##"));
+                              Accel(character).ToString("0.##") + ", expected " + beforeRelapse.ToString("0.##"));
 
                 // The death hook is on the life-state setter.
                 Patches info = Harmony.GetPatchInfo(AccessTools.PropertySetter(typeof(Player), "State"));

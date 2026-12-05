@@ -74,10 +74,13 @@ static bool Prefix(PowerDrain __instance)
 The hooks are patched from the framework's driver once both hold:
 
 1. `RpcContext.Enable()` was called, an interaction gate is registered, or a member was read.
-2. The game's state machine has left its first state and the loading screen.
+2. The game has left its loading screen and Photon's client is idle: connected to the master
+   server, in the lobby or a room, or disconnected.
 
-Never at plugin load: patching `PhotonNetwork` at start-up sets Photon up before the game does,
-and the game's connection then never gets past the name server. A message dispatched before the
+Never while the client is connecting: patching a Photon method then leaves the connection at
+`ConnectingToNameServer` for good, with no timeout and no disconnect, and the server list shows
+no regions. The game starts connecting during its loading screen and reaches the lobby a few
+seconds after the intro, so the hooks go on then. A message dispatched before the
 hooks are in reports no sender, so call `Enable()` from `Awake`: the hooks are then in before the
 player can join a room. A read without `Enable()` asks for them from that read on and logs one
 warning. With nothing asking, Photon is never patched.
@@ -97,7 +100,7 @@ warning. With nothing asking, Photon is never patched.
 
 | Line | Meaning |
 | --- | --- |
-| `Ectype: RPC context: <n> of 2 Photon hooks patched after the game loaded.` | Once per launch, once the hooks were asked for and the game left its loading screen. |
+| `Ectype: RPC context: <n> of 2 Photon hooks patched after the game loaded.` | Once per launch, once the hooks were asked for and Photon's client is idle (in the lobby, a few seconds after the intro). |
 | `Ectype: RPC context: <Type>.<method> not found (Photon update?); <what is left unknown>.`, `... could not be patched; <what is left unknown>: <message>` | One hook is missing; the other works. |
 | `Ectype: RPC context: read before RpcContext.Enable() was called; the hooks go on once the game has loaded, and a message dispatched before then has no sender.` | A mod read a member without calling `Enable()`. |
 | `Ectype: RPC context: <hook> hook failed (logged once); that message has no sender: <exception>` | A hook threw. The message is dispatched as usual. |

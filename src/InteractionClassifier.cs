@@ -383,8 +383,10 @@ namespace Ectype
             // Each registration on its own: a failure costs that control's classification only.
             try
             {
-                MethodInfo target = AccessTools.DeclaredMethod(type, method, Type.EmptyTypes) ??
-                                    AccessTools.DeclaredMethod(type, method);
+                // By name first: a lookup by parameter types that misses makes HarmonyX log a
+                // warning even when the fallback then finds the method.
+                MethodInfo target = AccessTools.DeclaredMethod(type, method) ??
+                                    AccessTools.DeclaredMethod(type, method, Type.EmptyTypes);
                 if (target == null || !usable)
                 {
                     Plugin.Log.LogWarning("Ectype: interaction gate: " + type.Name + "." + method +

@@ -4,6 +4,16 @@ Newest first. Each entry lists what changed for a mod that depends on the framew
 A version that is not listed carried no change a dependent can observe, or has no recorded
 build.
 
+## 0.31.1
+
+- Fixes a 0.31.0 start-up fault that left the game unable to connect to any server: the
+  framework and `SessionData.HostValue` no longer touch Photon before the game has loaded.
+- The `RpcContext` and interaction gate Photon hooks are patched once Photon's client is idle
+  (connected to the master server, in the lobby or a room, or disconnected), never while it is
+  connecting.
+- Roles, stats files, Void Crew Fleet and VoidManager are found when the game has destroyed
+  BepInEx's manager object, which happens without VoidManager.
+
 ## 0.31.0
 
 - Character status requests judge range, rate and magnitude against the requester.

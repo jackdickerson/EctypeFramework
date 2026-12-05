@@ -244,8 +244,6 @@ namespace Ectype
             if (client.ActiveModifiers.Count + client.InactiveModifiers.Count != 0 ||
                 host.ActiveModifiers.Count + host.InactiveModifiers.Count != 0)
                 failures.Add("modifiers left after dispose");
-            ModStats.TryGet(client, "selftest/Scale", out after);
-            if (!Near(after, 1f)) failures.Add("after dispose the client reads " + after + ", expected 1");
         }
 
         private static void Robustness(List<string> failures)

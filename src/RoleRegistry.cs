@@ -162,8 +162,8 @@ namespace Ectype
                      BepInEx.Bootstrap.Chainloader.PluginInfos)
             {
                 BepInEx.PluginInfo info = kv.Value;
-                if (info == null || info.Instance == null) continue;
-                Assembly asm = info.Instance.GetType().Assembly;
+                Assembly asm = PluginLoad.AssemblyOf(info);
+                if (asm == null) continue;
                 if (!seen.Add(asm)) continue;
                 if (asm == typeof(RoleRegistry).Assembly) continue;
 

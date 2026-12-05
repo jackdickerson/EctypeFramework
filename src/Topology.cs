@@ -755,7 +755,8 @@ namespace Ectype
             private static void Bind(BepInEx.PluginInfo info)
             {
                 Type api = null;
-                if (info.Instance != null) api = info.Instance.GetType().Assembly.GetType("VoidCrewFleet.FleetApi", false);
+                Assembly own = PluginLoad.AssemblyOf(info);
+                if (own != null) api = own.GetType("VoidCrewFleet.FleetApi", false);
                 if (api == null)
                     foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
                     {
@@ -785,10 +786,10 @@ namespace Ectype
                     return;
                 }
 
-                _instance = info.Instance;
+                _instance = PluginLoad.InstanceOf(info);
                 try
                 {
-                    if (_instance != null) _instance.Config.TryGetEntry("General", "Enabled", out _enabled);
+                    if (!ReferenceEquals(_instance, null)) _instance.Config.TryGetEntry("General", "Enabled", out _enabled);
                 }
                 catch (Exception) { _enabled = null; }
 

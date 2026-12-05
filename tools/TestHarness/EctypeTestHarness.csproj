@@ -5,16 +5,16 @@
   <PropertyGroup>
     <AssemblyName>EctypeTestHarness</AssemblyName>
     <RootNamespace>EctypeTestHarness</RootNamespace>
-    <Version>0.31.0</Version>
+    <Version>0.31.1</Version>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
   <ItemGroup>
     <Compile Include="src\*.cs" />
     <!-- The framework finds stats files and role manifests by these resource-name suffixes. -->
-    <EmbeddedResource Include="data\harness.ectype-stats.json" LogicalName="EctypeTestHarness.harness.ectype-stats.json" />
-    <EmbeddedResource Include="data\harness-fleet-owner.ectype-stats.json" LogicalName="EctypeTestHarness.harness-fleet-owner.ectype-stats.json" />
-    <EmbeddedResource Include="data\harness-tester.ectype-role.json" LogicalName="EctypeTestHarness.harness-tester.ectype-role.json" />
+    <EmbeddedResource Condition="'$(NoStats)' != 'true'" Include="data\harness.ectype-stats.json" LogicalName="EctypeTestHarness.harness.ectype-stats.json" />
+    <EmbeddedResource Condition="'$(NoStats)' != 'true'" Include="data\harness-fleet-owner.ectype-stats.json" LogicalName="EctypeTestHarness.harness-fleet-owner.ectype-stats.json" />
+    <EmbeddedResource Condition="'$(NoRole)' != 'true'" Include="data\harness-tester.ectype-role.json" LogicalName="EctypeTestHarness.harness-tester.ectype-role.json" />
   </ItemGroup>
 
   <ItemGroup>

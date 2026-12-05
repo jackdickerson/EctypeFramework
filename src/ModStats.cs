@@ -476,8 +476,8 @@ namespace Ectype
             foreach (KeyValuePair<string, BepInEx.PluginInfo> kv in BepInEx.Bootstrap.Chainloader.PluginInfos)
             {
                 BepInEx.PluginInfo info = kv.Value;
-                if (info == null || info.Instance == null) continue;
-                Assembly asm = info.Instance.GetType().Assembly;
+                Assembly asm = PluginLoad.AssemblyOf(info);
+                if (asm == null) continue;
                 string simple = asm.GetName().Name;
                 if (seenAsm.Add(asm)) assemblies.Add(new KeyValuePair<string, Assembly>(simple, asm));
                 string guid = info.Metadata != null ? info.Metadata.GUID : kv.Key;

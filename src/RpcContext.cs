@@ -214,14 +214,14 @@ namespace Ectype
             _harmony = harmony;
         }
 
-        /// <summary>Driver step: patches the hooks once, when they were asked for and the game's
-        /// state machine has left its first state and the loading screen.</summary>
+        /// <summary>Driver step: patches the hooks once, when they were asked for and Photon is
+        /// idle (see <see cref="PhotonIdle"/>).</summary>
         internal static void Poll()
         {
             if (_patched || _harmony == null) return;
             // A registered gate asks too: its owner-side checks read senders here.
             if (!_requested && !InteractionGate.AnyRegistered) return;
-            if (!GameLoaded()) return;
+            if (!PhotonIdle()) return;
             _patched = true;
             int ok = 0;
             if (Patch(typeof(PhotonNetwork), "ExecuteRpc", "RpcPrefix", "RpcFinalizer",
@@ -233,9 +233,37 @@ namespace Ectype
             Plugin.Log.LogInfo("Ectype: RPC context: " + ok + " of 2 Photon hooks patched after the game loaded.");
         }
 
+        /// <summary>
+        /// Whether Photon may be patched now: the game has loaded and its client is not in the
+        /// middle of connecting. It is connected to the master server, in the lobby or a room, or
+        /// disconnected. Patching a Photon method while the client is still connecting leaves the
+        /// connection at <c>ConnectingToNameServer</c> for good, with no timeout and no disconnect.
+        /// The game starts connecting during its loading screen and is in the lobby a few
+        /// seconds after the intro, so the hooks go on then.
+        /// </summary>
+        internal static bool PhotonIdle()
+        {
+            if (!GameLoaded()) return false;
+            try
+            {
+                LoadBalancingClient client = PhotonNetwork.NetworkingClient;
+                if (client == null) return false;
+                switch (client.State)
+                {
+                    case ClientState.ConnectedToMasterServer:
+                    case ClientState.JoinedLobby:
+                    case ClientState.Joined:
+                    case ClientState.Disconnected:
+                        return true;
+                    default:
+                        return false;
+                }
+            }
+            catch (Exception) { return false; }
+        }
+
         /// <summary>Whether the game's state machine has left its first state and the loading
-        /// screen: the earliest point at which patching Photon leaves the game's own connection
-        /// set-up alone.</summary>
+        /// screen.</summary>
         internal static bool GameLoaded()
         {
             try

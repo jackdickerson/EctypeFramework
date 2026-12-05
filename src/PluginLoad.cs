@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Reflection;
+using BepInEx;
 using BepInEx.Bootstrap;
 
 namespace Ectype
@@ -32,6 +33,28 @@ namespace Ectype
                 try { return (bool)LoadedField.GetValue(null); }
                 catch { return false; }
             }
+        }
+
+        /// <summary>
+        /// The plugin's instance once its <c>Awake</c> has returned, alive or not; null before.
+        /// Every plugin component sits on the chainloader's one manager object, and the game
+        /// destroys that object early in start-up unless something hides it (VoidManager does;
+        /// so does BepInEx's <c>HideManagerGameObject</c> setting). Unity's <c>==</c> then reads
+        /// each instance as null, though its type, assembly and <c>Config</c> still work, so a
+        /// scan that tests <c>Instance == null</c> skips every plugin.
+        /// </summary>
+        internal static BaseUnityPlugin InstanceOf(PluginInfo info)
+        {
+            if (info == null) return null;
+            BaseUnityPlugin p = info.Instance;
+            return ReferenceEquals(p, null) ? null : p;
+        }
+
+        /// <summary>The assembly of a plugin whose <c>Awake</c> has returned, alive or not.</summary>
+        internal static Assembly AssemblyOf(PluginInfo info)
+        {
+            BaseUnityPlugin p = InstanceOf(info);
+            return ReferenceEquals(p, null) ? null : p.GetType().Assembly;
         }
 
         /// <summary>

@@ -1,4 +1,4 @@
-# In-game test script: framework 0.31.0 (network contract 6)
+# In-game test script: framework 0.31.1 (network contract 6)
 
 This script tests the framework in the running game, from a single player through a Fleet PvP
 match. The test harness mod in this folder drives it. The harness registers every template the
@@ -16,8 +16,13 @@ or `NOT RUN`, fails the setup.
    root) and the harness (`dotnet build -c Release` in `tools/TestHarness`). Before the first
    session, run `tools\offline-checks.ps1` and confirm `ALL CHECKS PASSED`. Add `-Plugin <path to
    VoidCrewFleet.dll>` when Fleet is installed through the mod launcher.
+   On one machine, `python tools/TestHarness/deploy.py` does the build, the install and the
+   verbose setting in one step.
 2. On every client, put `EctypeFramework.dll` and `EctypeTestHarness.dll` in `BepInEx/plugins`,
    and set `[Debug] VerboseLogging = true` in `BepInEx/config/jack.voidcrew.ectype.cfg`.
+   Every client uses the DLLs from one build. A second player needs those two files and
+   VoidManager, not the repository; the config file appears after one launch with the
+   framework installed.
 3. Logs:
    - `BepInEx/LogOutput.log` holds everything and is overwritten at each launch.
    - `BepInEx/TestHarness.log` holds the harness lines alone, with the time and the local
@@ -39,45 +44,46 @@ Framework dev build plus the harness, one player, the hub, then one mission.
 
 | Id | Do | Pass | Covers |
 | --- | --- | --- | --- |
-| 1.1 | Launch; read the log | `Ectype Framework <version> (dev tools build)` and `Ectype Framework v0.31.0 loaded (contract v<n>).` | dev build is the one under test |
-| 1.2 | Same | `Ectype: listening on Photon event 181 (<n> message type(s), network contract 6).` | transport, contract 6 |
-| 1.3 | Same | `Ectype: dev self-test: net payload round trip passed (<n> layouts, Protocol18).` The layouts include the tagged and part status messages. | contract 6 layouts |
-| 1.4 | Same | `dev self-test: identifiers passed`, plus the documented expected `refused` error for the self-test's unknown GUID | identifier rule (J7) |
-| 1.5 | Same | the mod stats, generic framework stats, session-stat mutators and perk scopes self-tests read `passed` | stats, mutators, Phase 5 |
-| 1.6 | Same | `dev self-test: status coalescing passed`, `... status parts passed` and `... character status requests passed` | statuses (J2, J4) |
-| 1.7 | Same | the session data self-test line ends with `host room values` and reads `passed` | J9 pure logic |
-| 1.8 | Same | `dev self-test: stat contributions passed (... copied stat; after Start; ...)` plus its one expected `refused` error | J8 |
-| 1.9 | Same | `dev self-test: interaction gate passed`, with no `; not run: <probes>` tail | gate classifier |
-| 1.10 | Same | `dev self-test: content registry passed` | content registry |
-| 1.11 | Same, from the harness | `[Harness] loaded <version> (framework 0.31.0, contract 6)` and `[Harness] registrations: <n> ok, <m> expected refusals, 0 unexpected` | harness start-up |
-| 1.12 | Same | the framework's mod stats line lists the harness stats file's stats under the harness's GUID, and one `Ectype: mod stats: <declarer> rejected: <problem>.` for the harness's second stats file, whose owner is `fleet`. The problem names the plugin GUIDs it could have used. | stats-file owner rule (J7) |
-| 1.13 | Press **A1 Bad ids (unreleased APIs)** | one refusal error per API (gate, session data key, host room value, stat contribution, mutator owner), then `[Harness] A1 ... PASS` | J7 refusals |
-| 1.14 | Press **A2 Old-style ids (released APIs)** | one warning per id naming the expected form, every registration still in place, then `[Harness] A2 ... PASS` | J7 warnings |
-| 1.15 | Open the Mutators menu before a run | **Harness Surge** is listed and selectable. Every vanilla row still works. The log has one refusal for the harness's mutator whose explicit GUID copies a vanilla mutator's (`already in the mutator container`). | mutators, refusal before any write |
-| 1.16 | Select Harness Surge and start a mission; press **F1 Stats readout** | `HostileSpawnScale` reads 1.5 | mutator effect on session stats |
-| 1.17 | Open the fabricator in the mission | **Harness Heatsink** is listed and prints. **Harness Terminal** is listed in the materials tab, prints, and the printed item works. | content registry; J3 component craftable |
-| 1.18 | Press **G3 ModContent dump** | the Heatsink as listed, and the Terminal as `IsComponent` | `ModContent` |
+| ~~1.1~~ | Launch; read the log | `Ectype Framework <version> (dev tools build)` and `Ectype Framework v0.31.1 loaded (contract v<n>).` | dev build is the one under test |
+| ~~1.2~~ | Same | `Ectype: listening on Photon event 181 (<n> message type(s), network contract 6).` | transport, contract 6 |
+| ~~1.3~~ | Same | `Ectype: dev self-test: net payload round trip passed (<n> layouts, Protocol18).` The layouts include the tagged and part status messages. | contract 6 layouts |
+| ~~1.4~~ | Same | `dev self-test: identifiers passed` | identifier rule (J7) |
+| ~~1.5~~ | Same | the mod stats, generic framework stats, session-stat mutators and perk scopes self-tests read `passed` | stats, mutators, Phase 5 |
+| ~~1.6~~ | Same | `dev self-test: status coalescing passed`, `... status parts passed` and `... character status requests passed`. The requests self-test feeds `jack.voidcrew.ectype/dev.judge` bad limit functions on purpose: one expected `MinIntervalFor threw` error and three expected warnings (`MaxRangeFor returned NaN`, `MinIntervalFor returned -1`, `MaxMagnitudeFor returned 0`). | statuses (J2, J4) |
+| ~~1.7~~ | Same | the session data self-test line ends with `host room values` and reads `passed` | J9 pure logic |
+| ~~1.8~~ | Same | `dev self-test: stat contributions passed (... copied stat; after Start; ...)` plus its one expected `refused` error | J8 |
+| ~~1.9~~ | Same | `dev self-test: interaction gate passed`, with no `; not run: <probes>` tail | gate classifier |
+| ~~1.10~~ | Same | `dev self-test: content registry passed` | content registry |
+| ~~1.11~~ | Same, from the harness | `[Harness] loaded <version> (framework 0.31.1, contract 6)` and `[Harness] registrations: <n> ok, <m> expected refusals, 0 unexpected` | harness start-up |
+| ~~1.12~~ | Same | the framework's mod stats line lists the harness stats file's stats under the harness's GUID, and one `Ectype: mod stats: <declarer> rejected: <problem>.` for the harness's second stats file, whose owner is `fleet`. The problem names the plugin GUIDs it could have used. | stats-file owner rule (J7) |
+| ~~1.13~~ | Press **A1 Bad ids (unreleased APIs)** | one refusal error per API (gate, session data key, host room value, stat contribution, mutator owner), then `[Harness] A1 ... PASS` | J7 refusals |
+| ~~1.14~~ | Press **A2 Old-style ids (released APIs)** | one warning per id naming the expected form, every registration still in place, then `[Harness] A2 ... PASS` | J7 warnings |
+| ~~1.15~~ | Open the Mutators menu before a run | **Harness Surge** is listed and selectable. Every vanilla row still works. The log has one refusal for the harness's mutator whose explicit GUID copies a vanilla mutator's (`already in the mutator container`). | mutators, refusal before any write |
+| ~~1.16~~ | Select Harness Surge and start a mission; press **F1 Stats readout** | `HostileSpawnScale` reads 1.5 | mutator effect on session stats |
+| ~~1.17~~ | Press **G4 Grant 200 alloys (host)**, then open the fabricator in the mission | `[Harness] G4 alloys <a> -> <a+200> sent`. **Harness Heatsink** is listed and prints. **Harness Terminal** is listed in the materials tab, prints, and the printed item works. | content registry; J3 component craftable |
+| ~~1.18~~ | Press **G3 ModContent dump** | the Heatsink as listed, and the Terminal as `IsComponent` | `ModContent` |
 | 1.19 | With Ship Customizer installed, open a CUSTOM storage rack's item list | Harness Heatsink is offered; Harness Terminal is not | J3: components stay out of catalogs |
-| 1.20 | Press **F5 Hull factor 2x** (the harness refreshes at once); read the log | `[Harness] F5 ship <n> MaxHitPoints <before> -> <2x> (current <c>)`. The ship's hull bar reads full at the new maximum after the next spawn. | J8 on a ship, refresh |
-| 1.21 | Launch the next mission with the hull factor at 2x | the new ship starts at full, larger hull: `[Harness] F5 ship <n> spawned at <max>/<max>` | J8 applied before the game fills hit points |
-| 1.22 | Press **F6 Character max HP 2x**, then die and respawn in the clone tube | the HUD health bar is full at spawn and after revival; `[Harness] F6 health max <2x> current <2x>` | J8 character H1 fix |
-| 1.23 | Press **F5 Hull factor 1x** | the maximum returns to base; `Current` reads none | J8 withdrawal |
-| 1.24 | Look at each in turn and press **D11 Classify**: a module's power switch, the central computer's switch, a breaker, a power-line switch, the airlock pressurise lever, the airlock safety override | `[Harness] D11 <object> -> ModulePowerSwitch`, `ShipPowerSwitch`, `Breaker`, `PowerLineSwitch`, `AirlockPressurize`, `AirlockSafety`. Write down any that read `OtherPowerSwitch`. | J1 kinds on stock parts (breakers and power lines are wired in prefabs and never seen in game) |
-| 1.25 | Press **D11 Classify** on a module's switch in a module built moments ago | the first answer may be `OtherPowerSwitch`; within 2 s it reads `ModulePowerSwitch` | J1 provisional answer is not cached |
+| ~~1.20~~ | Press **F5 Hull factor 2x** (the harness refreshes at once); read the log | `[Harness] F5 ship <n> MaxHitPoints <before> -> <2x> (current <c>)`. The ship's hull bar reads full at the new maximum after the next spawn. | J8 on a ship, refresh |
+| 1.21 | Quit to the hub, press **F5 Hull factor 2x** there, then launch the next mission | Quitting leaves the Photon room, and host room values live on the room, so the log first shows `F5 hull factor now 1x`: expected. The hub keeps its room into the mission. The new ship starts at full, larger hull: `[Harness] F5 ship <n> spawned at <max>/<max>`. The hub's own ship logs `spawned at 1/1`, which is its stock hull. | J8 applied before the game fills hit points |
+| ~~1.22~~ | Press **F6 Character max HP 2x**, then die and respawn in the clone tube | the HUD health bar is full at spawn and after revival. The harness reads health 1 s and 3 s after each spawn and revival; a revival can read near zero at 1 s before the game's heal lands, so the 3 s line is the one judged: `[Harness] F6 health max <2x> current <2x>` | J8 character H1 fix |
+| ~~1.23~~ | Press **F5 Hull factor 1x** | the maximum returns to base; `Current` reads none | J8 withdrawal |
+| ~~1.24~~ | Look at each in turn and press **D11 Classify**: a module's power switch, the central computer's switch, a breaker, a power-line switch, the airlock pressurise lever, the airlock safety override | `[Harness] D11 <object> -> ModulePowerSwitch`, `ShipPowerSwitch`, `Breaker`, `PowerLineSwitch`, `AirlockPressurize`, `AirlockSafety`. Write down any that read `OtherPowerSwitch`. | J1 kinds on stock parts (breakers and power lines are wired in prefabs and never seen in game) |
+| ~~1.25~~ | Press **D11 Classify** on a module's switch in a module built moments ago | the first answer may be `OtherPowerSwitch`; within 2 s it reads `ModulePowerSwitch` | J1 provisional answer is not cached |
 | 1.26 | Press **E1**, **E2 +50** and **E3 Next choices** in the hub, then start a mission | `[Harness] E1 applied <n>`; `[Harness] E2 ArrivalSpread now <v> (LocalConfig, the host's)` (the host reads its own config); `[Harness] E3 choices count <k> slots [...]`. The values survive the mission start. | session data, host value, host room value on the host |
-| 1.27 | Press **H1 Topology** | `ships 1 provider single`, this player's crew ship and aboard ship | topology, vanilla |
+| ~~1.27~~ | Press **H1 Topology** | `ships 1 provider single`, this player's crew ship and aboard ship | topology, vanilla |
 | 1.28 | Read the whole log | no unexpected `[Error]`, no `FAILED`, no `NOT RUN` | clean start |
 
 ## 2. Solo, VoidManager removed
 
-Delete VoidManager from `BepInEx/plugins`. The harness has no VoidManager dependency and stays
-installed.
+Move `VoidManager.dll` from `BepInEx/plugins` to `BepInEx/disabled`. The harness has no
+VoidManager dependency and stays installed. `deploy.py` moves VoidManager back for the later
+setups, and the dev tools build compiles only with it in `plugins`.
 
 | Id | Do | Pass | Covers |
 | --- | --- | --- | --- |
-| 2.1 | Launch; read the log | `Ectype: settings menu unavailable: VoidManager not loaded.` once at `[Info]`, and no `TypeLoadException` naming the framework | soft dependency |
-| 2.2 | Repeat rows 1.2 to 1.11 | the same lines | everything without VoidManager |
-| 2.3 | Host a room, start and finish a mission | no `[Error]`; the run saves | full run |
+| ~~2.1~~ | Launch; read the log | `Ectype: settings menu unavailable: VoidManager not loaded.` once at `[Info]`, and no `TypeLoadException` naming the framework | soft dependency |
+| 2.2 | Repeat rows 1.2 to 1.12 | the same lines, including `discovered 1 role(s)` and the harness stats file. Without VoidManager nothing hides BepInEx's manager object and the game destroys it, so every plugin instance reads as destroyed; discovery must still find the harness. | everything without VoidManager, plugin discovery |
+| ~~2.3~~ | Host a room, start and finish a mission | no `[Error]`; the run saves | full run |
 
 ## 3. Two clients, one ship, co-op
 
@@ -97,16 +103,16 @@ H and C, dev build and harness on both, VoidManager on both.
 | --- | --- | --- | --- |
 | 3.4 | H: **B1 Hostile slow on nearest NPC** | both: `[Harness] B1 applied on <npc>`, then `ended` 5 s later; a marker on both | replication, marker |
 | 3.5 | C: **B1** | the same, with no `refused enemy status` line on either | Hostile accepted from a client |
-| 3.6 | H: **B2 Hostile slow on own ship** | `[Harness] B2 ... Stance PASS`; nothing sent | stance refusal |
+| ~~3.6~~ | H: **B2 Hostile slow on own ship** | `[Harness] B2 ... Stance PASS`; nothing sent | stance refusal |
 | 3.7 | H: **B3 Friendly on own ship**, then **B4 Friendly on nearest NPC** | B3 applied on both; B4 `Stance PASS` | Friendly stance |
 | 3.8 | H: **B5 Coalesced volley (10 in one frame)** | H: `... 10 application(s) in one 150 ms window, 1 send`; C receives one subtype 3 message; both show 10 stacks | coalescing |
 | 3.9 | H: **B1**, then C: **B6 Remove on nearest NPC** | the status ends on both and does not come back within 3 s | remote removal |
 | 3.10 | H: **B7 Apply then remove within the window** | the status stays gone on both | removal drops the queued batch |
-| 3.11 | H: **B8 Suspend abilities on nearest NPC** | both clients see the NPC's ability effects lift for 5 s | `SuspendsAbilities` |
+| 3.11 | H: **B8 Suspend abilities on nearest NPC** (with no NPC that has abilities within 1 km, the host spawns a sniper and B8 runs 1 s later) | H: `[Harness] B8 abilities on <npc>: ...` names at least one. Both clients see the NPC's ability effects lift for 5 s. | `SuspendsAbilities` |
 | 3.12 | C: **B9 Door access (MasterOnly)** | C: `[Harness] B9 ... NotMaster PASS`; H logs nothing | MasterOnly locally |
 | 3.13 | H: **B9 Door access** with tag 1 | both: `[Harness] B9 applied on <ship> tag 1 created`; `B16 List live statuses` on C shows the same tag and end time | MasterOnly from the master, tag |
-| 3.14 | H: **B10 Sabotage nearest power drain** (20 s) | both: `[Harness] B10 validator added on <drain>`. A running drain switches off. Nobody can switch it on (C tries: refused). After 20 s both log `validator removed` and the drain works again. | part status, validator on every client |
-| 3.15 | H: **B11 Sabotage two drains together** | after 20 s, both clients log `validator removed` for both drains in the same frame | review H1: removal callbacks that list live statuses |
+| 3.14 | H: **B10 Sabotage nearest power drain** (20 s) | both: `[Harness] B10 validator added on <drain>`. A running drain switches off. Nobody can switch it on (C tries: refused). After 20 s both log `validator removed`, and H logs `switched <drain> back on as its owner -> on True` for a drain that was on before. Drains that power themselves, such as the clone tube and engines, have no switch the crew can use, so this line is the only way they come back on. | part status, validator on every client |
+| 3.15 | H: **B11 Sabotage two drains together**, then wait the full 20 s before 3.16 | both clients log `validator removed` for both drains in the same frame. B12 and B13 act on the second drain and restart its clock, so pressing either inside the 20 s splits the frames. | review H1: removal callbacks that list live statuses |
 | 3.16 | H: **B12 Remove then re-apply within 100 ms** | the status is live on both afterwards | review M1: remover's timestamp |
 | 3.17 | H: **B13 Re-apply inside the removal callback**, then remove | both clients agree the status is live, with the same end time | review M2: removal sent before callbacks |
 | 3.18 | H: **B14 Tags 1, 1, 2 in one window** | C's instance callbacks see tags 1, 1, 2 in order | review L3: a batch per tag |
@@ -159,7 +165,7 @@ Each gate button is a toggle. Turn it off before the next row.
 | --- | --- | --- | --- |
 | 3.45 | In the hub, H: **E2 +50** | within 1 s C: `[Harness] E2 ArrivalSpread now <v> (Room, the host's)` | hub host value |
 | 3.46 | H: **E3 Next choices** | C: `[Harness] E3 changed count <k> slots [...]` with the host's values | host room value |
-| 3.47 | H: **E4 Two values, one frame** (one set in `Update`, one in `OnGUI`) | H, verbose: one `wrote 2 value(s) in one room update` line. C: the E4 handler runs once, after both values are in. | review M1: flush at the end of the frame |
+| 3.47 | H: **E4 Two values, one frame** (one set in `Update`, one in `OnGUI`) | H, verbose: one `wrote 2 value(s) in one room update` line. C: the handler for each value (a, then b) logs `both in PASS`; neither logs `one in`. | review M1: flush at the end of the frame |
 | 3.48 | C: **E5 Forge once** | C, verbose: `ignored a write`; H: `the host puts its own back`; `Value` stays the host's on both | writer rule |
 | 3.49 | C: **E6 Forge flood** on for 5 s | H puts each key back about twice a second, not once a frame; nothing changes on either readout | review L3: put-back throttle |
 | 3.50 | H launches a mission | both: `Ectype: session data: ... mission session <id>` with the same id; E1, E2 and E3 values equal on both | mission start |
@@ -184,7 +190,7 @@ Each gate button is a toggle. Turn it off before the next row.
 | Id | Do | Pass | Covers |
 | --- | --- | --- | --- |
 | 3.61 | Both read the log | the Heatsink and the Terminal registration lines are identical on both | same registration |
-| 3.62 | H prints the Heatsink; C carries it to a rack, inserts it and removes it; H recycles it | works on both; recycling gives 10 alloys | network-spawned item |
+| 3.62 | H: **G4 Grant 200 alloys**, then prints the Heatsink; C carries it to a rack, inserts it and removes it; H recycles it | works on both; recycling gives 10 alloys | network-spawned item |
 | 3.63 | C prints the Terminal | it prints for the right alloy cost, with C pressing print | J3 component printed by a client |
 | 3.64 | C walks away from the fabricator and back | the Terminal entry stays selectable | J3: the entry is not greyed |
 | 3.65 | Keep both aboard and end the mission | the tally screen opens; no exception | end-of-run tally |
@@ -200,6 +206,8 @@ The framework and the harness only (the harness declares no `VoidPlugin`).
 | 4.3 | In each room, repeat 3.4, 3.21, 3.45 and 3.46 | the same lines | features in a mixed room |
 
 ## 5. Void Crew Fleet, two or three ships, co-op
+
+Deferred: run setups 1 to 4 and 7 first.
 
 Fleet enabled on every client. Players split across the ships. Every client picks the
 **Harness Tester** role, which is embedded in the harness. Its perks are a `characterAboard`
@@ -222,6 +230,8 @@ hull bonus, a `characterFleet` hull bonus with `split`, a `seatFleet` bonus, and
 
 ## 6. Void Crew Fleet PvP
 
+Deferred with setup 5.
+
 Two teams, BLUE and RED, one or two ships each, plus a spectator client for 6.9.
 
 | Id | Do | Pass | Covers |
@@ -241,11 +251,11 @@ Two teams, BLUE and RED, one or two ships each, plus a spectator client for 6.9.
 
 ## 7. Contract mismatch
 
-Builds: this one (0.31.0, contract 6) and 0.30.0 (contract 5).
+Builds: this one (0.31.1, contract 6) and 0.30.0 (contract 5).
 
 | Id | Do | Pass | Covers |
 | --- | --- | --- | --- |
-| 7.1 | A 0.30.0 joiner joins a 0.31.0 host | the game's asset screen refuses the join and names `Ectype Framework 0.31.0 (network contract 6)` | refused at join |
+| 7.1 | A 0.30.0 joiner joins a 0.31.1 host | the game's asset screen refuses the join and names `Ectype Framework 0.31.1 (network contract 6)` | refused at join |
 | 7.2 | The reverse | refused, and the screen names the host's 0.30.0 | the other direction |
 | 7.3 | A joiner without the framework joins a framework host | refused; the screen lists the contract marker | marker in the required set |
 
@@ -265,13 +275,24 @@ press time: "nearest NPC" is the nearest hostile NPC ship or turret within 1 km,
 ship" is the nearest player ship other than this player's own (falling back to its own in
 co-op), "nearest crewmate" is the nearest other player character within 10 m, and "what I look
 at" is a raycast from the camera to the first interactable within 3 m. "This player's team" is
-the faction under a team match and 1 otherwise. A button with no target logs `no target` and does
-nothing.
+the faction under a team match and 1 otherwise.
+
+When a button that needs an NPC finds none, the host spawns one 200 m ahead of the camera through
+the game's own debug spawner, logs `no target; spawned <npc>, running in 1 s`, and runs the button
+1 s later on whatever is nearest then. B1, B4, B5, B6, B7, B8 and B14 all spawn a Hollow sniper,
+which carries a suspendable lock-on cycle. Swarm drones are never spawned: a drone reads its parent
+swarm when it is instantiated and throws without one. A client cannot spawn and logs
+`only the host can spawn one`. Spawned NPCs are hostile and attack the ship; **S3** removes them.
+Any other button with no target logs `no target` and does nothing: crewmates and power drains
+cannot be spawned.
+
+Tab S is a side panel, visible beside every tab.
 
 | Id | Button | What it does |
 | --- | --- | --- |
 | S1 | Dump state | the window title's facts, every harness registration and its state, every readout below |
 | S2 | Mark | writes a numbered mark line, with the row id typed in tab S's field, if any |
+| S3 | Clear harness instantiated objects | host only: kills every NPC the harness spawned that is still alive, the way the game's `destroy_enemy` console command does. The panel shows how many are alive. |
 | A1 | Bad ids (unreleased APIs) | registers, with non-conforming ids, an interaction gate, a session data key, a host room value, a stat contribution and a mutator owner; PASS when all five are refused |
 | A2 | Old-style ids (released APIs) | registers an enemy status, a timed stat contribution, a HUD button and a loot drop with pre-J7 ids; PASS when each is registered (with its warning) |
 | B1 | Hostile slow on nearest NPC | applies the Hostile slow (5 s, marker); falls back to the nearest enemy player ship |
@@ -280,16 +301,16 @@ nothing.
 | B5 | Coalesced volley | ten `TryApply` calls in one frame of a `CoalesceMs = 150`, `MaxStacks = 10` template |
 | B6 | Remove on nearest NPC | `TryRemove` of every harness status on it |
 | B7 | Apply then remove within the window | coalesced apply, removal 50 ms later |
-| B8 | Suspend abilities on nearest NPC | a `SuspendsAbilities` status for 5 s |
+| B8 | Suspend abilities on nearest NPC | a `SuspendsAbilities` status for 5 s on the nearest hostile NPC within 1 km that has an ability, after a line listing those abilities |
 | B9 | Door access (MasterOnly) | MasterOnly status on the nearest player ship for 30 s, tag = the team typed in tab B's B9 field, else this player's team (1 in co-op). One key per team: eight keys, chosen by the tag modulo 8. Expects `NotMaster` on a client. |
-| B10 | Sabotage nearest power drain | MasterOnly part status on the nearest `PowerDrain` for 20 s. Its instance callbacks add and remove a `ChangeValidators` refusal on `IsOn` on every client, and switch the drain off on its owner when the status is created. |
+| B10 | Sabotage nearest power drain | MasterOnly part status on the nearest `PowerDrain` for 20 s. Its instance callbacks add and remove a `ChangeValidators` refusal on `IsOn` on every client, and switch the drain off on its owner when the status is created. When it is removed, the owner switches a drain that was on before back on. |
 | B11 | Sabotage two drains together | B10 on the two nearest drains in one frame. The removal callback calls `GetActive` and logs `B11 GetActive inside the removal callback: <n> sabotage status(es) live`. |
 | B12 | Remove then re-apply | on the B10 status: remove, then re-apply 80 ms later |
 | B13 | Re-apply inside the removal callback | arms a one-shot re-apply in `OnInstanceRemoved`, then removes |
 | B14 | Tags 1, 1, 2 in one window | coalesced tagged applications |
 | B15 | TargetForce status | a status with `Visibility = TargetForce` on the nearest player ship |
 | B16 | List live statuses | `GetActive` over every harness key: target or part, tag, stacks, remaining seconds |
-| B17 | Forge a MasterOnly part apply | sends a part-apply message for the B10 key from this client in the framework's wire layout, bypassing the local check |
+| B17 | Forge a MasterOnly part apply | sends a part-apply message for the B10 key from this client in the framework's wire layout, bypassing the local check. It sends to the other clients only, so pressed on the master or alone it tests nothing. |
 | C1 | Guard on self | 10 s, halves incoming damage |
 | C2 | Request slow | the Friendly slow on the nearest crewmate; logs the handle's result |
 | C3 | Request twice within 2 s | C2 twice, 0.5 s apart |
@@ -304,7 +325,7 @@ nothing.
 | E1 | Session data counter | key whose host value is a counter raised at each session; logs `apply` |
 | E2 | ArrivalSpread +50 / -50 | host edits the harness's own config entry, carried by `SessionData.HostValue` |
 | E3 | Next choices | host sets a `HostRoomValue` of a small class (count, list of ints); every client logs `Changed` |
-| E4 | Two values, one frame | on the frame after the press, the host sets one value in `Update` and the other in `OnGUI` of that same frame. A client's handler logs both values with `PASS` when both are in. The host's handler runs inside its own `Set` and logs without a verdict. |
+| E4 | Two values, one frame | on the frame after the press, the host sets one value in `Update` and the other in `OnGUI` of that same frame. A client's handler logs both values with `PASS` when both are in. The host's handler runs inside its own `Set` and logs without a verdict. Leaving the room resets both values, and each handler logs `reset on leaving the room` without a verdict. |
 | E5 | Forge once | this client writes the E3 room property directly |
 | E6 | Forge flood | E5 every frame while on |
 | E7 | Make me master | `SetMasterClient` to this player |
@@ -319,5 +340,6 @@ nothing.
 | G1 | (start-up) Harness Heatsink | a published carryable cloned from the stock heatsink, listed, added to the fabricator by the same postfix as G2. Publishing does not put an item in any fabricator shop, so a listed item needs the entry too. |
 | G2 | (start-up) Harness Terminal | a published carryable cloned from the stock heatsink with `IsComponent = true`, `ItemCategory = Resources_Support` and resource crafting, added to the fabricator through a `FabricatorData` constructor postfix |
 | G3 | ModContent dump | every `ModContent` entry |
+| G4 | Grant 200 alloys (host) | adds 200 alloys through the game's supplies manager, whose owner (the master client) sends the new total to every client; on any other client it logs that the host must press it |
 | H1 | Topology | for every player: crew ship number, aboard ship, team, team match, living ships, provider |
 | H2 | (start-up) Harness Tester role | the embedded data-only role described in setup 5 |

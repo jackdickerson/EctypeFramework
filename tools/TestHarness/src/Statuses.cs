@@ -19,7 +19,7 @@ namespace EctypeTestHarness
         private static readonly Dictionary<string, string> Labels = new Dictionary<string, string>();
         private static readonly List<string> AllKeys = new List<string>();
 
-        private sealed class Held { internal PowerDrain Drain; internal Func<bool, bool, bool> RefuseOn; }
+        private sealed class Held { internal PowerDrain Drain; internal Func<bool, bool, bool> RefuseOn; internal bool WasOn; }
         private static readonly Dictionary<StatusPart, Held> HeldOff = new Dictionary<StatusPart, Held>();
         private static readonly List<StatusInstance> Rows = new List<StatusInstance>();
 
@@ -140,7 +140,7 @@ namespace EctypeTestHarness
             if (!s.Created || !s.IsPart) return;
             PowerDrain drain = s.Part.Resolve<PowerDrain>();
             if (drain == null) { H.Log("B10 no PowerDrain at " + s.Part + " on this client"); return; }
-            Held held = new Held { Drain = drain, RefuseOn = (was, now) => !now };
+            Held held = new Held { Drain = drain, RefuseOn = (was, now) => !now, WasOn = drain.IsOn.Value };
             drain.IsOn.ChangeValidators.Add(held.RefuseOn);
             HeldOff[s.Part] = held;
             H.Log("B10 validator added on " + H.Name(drain));
@@ -159,6 +159,14 @@ namespace EctypeTestHarness
                 HeldOff.Remove(s.Part);
                 if (held.Drain != null) held.Drain.IsOn.ChangeValidators.Remove(held.RefuseOn);
                 H.Log("B10 validator removed on " + H.Name(held.Drain) + " (frame " + Time.frameCount + ")");
+                // An AutoPowerOn drain (clone tube, engines) has no switch the crew can use and the
+                // game only powers it on when its connection changes, so the owner puts back what
+                // the forced switch-off took away.
+                if (held.WasOn && held.Drain != null && held.Drain.photonView != null && held.Drain.photonView.IsMine)
+                {
+                    held.Drain.IsOn.RequestChange(true);
+                    H.Log("B10 switched " + H.Name(held.Drain) + " back on as its owner -> on " + held.Drain.IsOn.Value);
+                }
             }
             Rows.Clear();
             EnemyStatuses.GetActive(Rows, Ids.Sabotage);
@@ -183,10 +191,10 @@ namespace EctypeTestHarness
             H.Verdict(RefusalLine(id, what, target, r, expected), r == expected, expected.ToString());
         }
 
-        internal static void B1()
+        internal static void B1() { Spawns.With("B1", Targets.NearestNpcOrEnemyShip, Spawns.Npcs, B1On); }
+
+        private static void B1On(OrbitObject t)
         {
-            OrbitObject t = Targets.NearestNpcOrEnemyShip();
-            if (t == null) { H.Log("B1 no target"); return; }
             Expect("B1", "Hostile slow 5 s", t,
                    EnemyStatuses.TryApply(t, Ids.HostileSlow, 5f, 1f, (OrbitObject)Targets.OwnShip), StatusRefusal.None);
         }
@@ -205,17 +213,17 @@ namespace EctypeTestHarness
             Expect("B3", "Friendly on own ship", t, EnemyStatuses.TryApply(t, Ids.Friendly, 10f, 1f, null), StatusRefusal.None);
         }
 
-        internal static void B4()
+        internal static void B4() { Spawns.With("B4", Targets.NearestNpcOrEnemyShip, Spawns.Npcs, B4On); }
+
+        private static void B4On(OrbitObject t)
         {
-            OrbitObject t = Targets.NearestNpcOrEnemyShip();
-            if (t == null) { H.Log("B4 no target"); return; }
             Expect("B4", "Friendly on an enemy", t, EnemyStatuses.TryApply(t, Ids.Friendly, 10f, 1f, null), StatusRefusal.Stance);
         }
 
-        internal static void B5()
+        internal static void B5() { Spawns.With("B5", Targets.NearestNpcOrEnemyShip, Spawns.Npcs, B5On); }
+
+        private static void B5On(OrbitObject t)
         {
-            OrbitObject t = Targets.NearestNpcOrEnemyShip();
-            if (t == null) { H.Log("B5 no target"); return; }
             int accepted = 0;
             StatusRefusal last = StatusRefusal.None;
             for (int i = 0; i < 10; i++)
@@ -228,10 +236,10 @@ namespace EctypeTestHarness
                       "), stacks here " + stacks, accepted == 10 && stacks == 10, "10 accepted and 10 stacks");
         }
 
-        internal static void B6()
+        internal static void B6() { Spawns.With("B6", Targets.NearestNpcOrEnemyShip, Spawns.Npcs, B6On); }
+
+        private static void B6On(OrbitObject t)
         {
-            OrbitObject t = Targets.NearestNpcOrEnemyShip();
-            if (t == null) { H.Log("B6 no target"); return; }
             List<string> done = new List<string>();
             foreach (string key in AllKeys)
             {
@@ -241,10 +249,10 @@ namespace EctypeTestHarness
             H.Log("B6 TryRemove on " + H.Name(t) + " -> " + (done.Count == 0 ? "no harness status live" : H.Join(done)));
         }
 
-        internal static void B7()
+        internal static void B7() { Spawns.With("B7", Targets.NearestNpcOrEnemyShip, Spawns.Npcs, B7On); }
+
+        private static void B7On(OrbitObject t)
         {
-            OrbitObject t = Targets.NearestNpcOrEnemyShip();
-            if (t == null) { H.Log("B7 no target"); return; }
             StatusRefusal a = EnemyStatuses.TryApply(t, Ids.Volley, 8f, 1f, null);
             H.Log("B7 coalesced apply on " + H.Name(t) + " -> " + a + "; removal in 50 ms");
             Scheduler.After(0.05f, "B7", () =>
@@ -257,10 +265,11 @@ namespace EctypeTestHarness
             });
         }
 
-        internal static void B8()
+        internal static void B8() { Spawns.With("B8", Targets.NearestNpcWithAbilities, Spawns.Npcs, B8On); }
+
+        private static void B8On(OrbitObject t)
         {
-            OrbitObject t = Targets.NearestNpc();
-            if (t == null) { H.Log("B8 no target"); return; }
+            H.Log("B8 abilities on " + H.Name(t) + ": " + string.Join(", ", EnemyAbilities.Describe(t)));
             Expect("B8", "SuspendsAbilities 5 s", t, EnemyStatuses.TryApply(t, Ids.Suspend, 5f, 1f, null), StatusRefusal.None);
         }
 
@@ -343,10 +352,10 @@ namespace EctypeTestHarness
                           EnemyStatuses.IsActive(part, Ids.Sabotage), "the status live after the re-apply"));
         }
 
-        internal static void B14()
+        internal static void B14() { Spawns.With("B14", Targets.NearestNpcOrEnemyShip, Spawns.Npcs, B14On); }
+
+        private static void B14On(OrbitObject t)
         {
-            OrbitObject t = Targets.NearestNpcOrEnemyShip();
-            if (t == null) { H.Log("B14 no target"); return; }
             StatusRefusal a = EnemyStatuses.TryApply(t, Ids.Tagged, 8f, 1f, null, 1);
             StatusRefusal b = EnemyStatuses.TryApply(t, Ids.Tagged, 8f, 1f, null, 1);
             StatusRefusal c = EnemyStatuses.TryApply(t, Ids.Tagged, 8f, 1f, null, 2);

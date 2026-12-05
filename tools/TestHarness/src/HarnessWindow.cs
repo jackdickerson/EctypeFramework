@@ -12,16 +12,16 @@ namespace EctypeTestHarness
     /// The harness window, one tab per catalogue letter. While it is open the cursor shows and
     /// the local character's input is off, the way the game's own debug menu does it: a cursor
     /// request through the game's cursor service, and the Opsive "Inactive" state on the
-    /// local player. Closing it withdraws both.
+    /// local player. Closing it withdraws both. Tab S sits in a side panel beside every tab.
     /// </summary>
     internal sealed class HarnessWindow : MonoBehaviour, IShowCursorSource
     {
-        private static readonly string[] Tabs = { "S", "A", "B", "C", "D", "E", "F", "G", "H" };
+        private static readonly string[] Tabs = { "A", "B", "C", "D", "E", "F", "G", "H" };
         private const int WindowId = 0x45544853;   // "ETHS"
 
         private bool _open;
         private int _tab;
-        private Rect _rect = new Rect(40, 40, 560, 600);
+        private Rect _rect = new Rect(40, 40, 760, 600);
         private Vector2 _scroll;
         private GameObject _inactivated;
         private bool _cursorShown;
@@ -117,11 +117,15 @@ namespace EctypeTestHarness
 
         private void Draw(int id)
         {
+            GUILayout.BeginHorizontal();
+            GUILayout.BeginVertical(GUILayout.Width(190));
+            TabS();
+            GUILayout.EndVertical();
+            GUILayout.BeginVertical();
             _tab = GUILayout.Toolbar(_tab, Tabs);
             _scroll = GUILayout.BeginScrollView(_scroll, GUILayout.Height(520));
             switch (Tabs[_tab])
             {
-                case "S": TabS(); break;
                 case "A": TabA(); break;
                 case "B": TabB(); break;
                 case "C": TabC(); break;
@@ -132,6 +136,8 @@ namespace EctypeTestHarness
                 case "H": TabH(); break;
             }
             GUILayout.EndScrollView();
+            GUILayout.EndVertical();
+            GUILayout.EndHorizontal();
             if (GUILayout.Button("Close (" + Plugin.ToggleKey.Value + ")")) SetOpen(false);
             GUI.DragWindow();
         }
@@ -148,10 +154,12 @@ namespace EctypeTestHarness
             GUILayout.Label(State.Title);
             Button("S1", "Dump state", State.S1);
             GUILayout.BeginHorizontal();
-            GUILayout.Label("Row id", GUILayout.Width(60));
+            GUILayout.Label("Row id", GUILayout.Width(50));
             State.RowId = GUILayout.TextField(State.RowId ?? "", 32);
             GUILayout.EndHorizontal();
             Button("S2", "Mark", State.S2);
+            GUILayout.Label("Harness-spawned objects: " + Spawns.Count);
+            Button("S3", "Clear harness instantiated objects", Spawns.Clear);
         }
 
         private static void TabA()
@@ -247,6 +255,7 @@ namespace EctypeTestHarness
             GUILayout.Label("G1 (start-up) Harness Heatsink " + (Registrations.Heatsink != null ? Registrations.Heatsink.State.ToString() : "not yet"));
             GUILayout.Label("G2 (start-up) Harness Terminal " + (Registrations.Terminal != null ? Registrations.Terminal.State.ToString() : "not yet"));
             Button("G3", "ModContent dump", Content.G3);
+            Button("G4", "Grant 200 alloys (host)", Content.G4);
         }
 
         private static void TabH()

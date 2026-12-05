@@ -173,7 +173,7 @@ namespace Ectype
         private static void SwitchConverges(List<string> failures, List<string> skipped, GameObject root)
         {
             Component sw;
-            try { sw = Child(root, "loose switch").AddComponent<CG.Client.Ship.Interactions.SwitchClicker>(); }
+            try { sw = Interactable<CG.Client.Ship.Interactions.SwitchClicker>(Child(root, "loose switch")); }
             catch (Exception e)
             {
                 skipped.Add("loose switch (" + e.GetType().Name + ")");
@@ -211,7 +211,7 @@ namespace Ectype
             Probe(failures, skipped, root, "switch under a breaker", InteractionKind.Breaker, go =>
             {
                 go.AddComponent<Gameplay.Power.PowerBreaker>();
-                return Child(go, "lever").AddComponent<CG.Client.Ship.Interactions.SwitchClicker>();
+                return Interactable<CG.Client.Ship.Interactions.SwitchClicker>(Child(go, "lever"));
             });
             Probe(failures, skipped, root, "a module's power switch", InteractionKind.ModulePowerSwitch, go =>
                 MediatorSwitch(go, go.AddComponent<CG.Client.Ship.Modules.Mediators.LifeSupportModuleMediator>()));
@@ -278,7 +278,7 @@ namespace Ectype
             Probe(failures, skipped, root, "switch holding a " + typeof(T).Name + " value", expected, go =>
             {
                 T holder = go.AddComponent<T>();
-                var sw = Child(go, "switch").AddComponent<CG.Client.Ship.Interactions.SwitchClicker>();
+                var sw = Interactable<CG.Client.Ship.Interactions.SwitchClicker>(Child(go, "switch"));
                 sw.ControlledValue = new MemberReference<ChangeResponsiveBool> { Component = holder, Member = "IsOn" };
                 return sw;
             });
@@ -287,7 +287,7 @@ namespace Ectype
         /// <summary>A switch below a module mediator that names it as its power switch.</summary>
         private static Component MediatorSwitch(GameObject go, MonoBehaviour mediator)
         {
-            var sw = Child(go, "power switch").AddComponent<CG.Client.Ship.Interactions.SwitchClicker>();
+            var sw = Interactable<CG.Client.Ship.Interactions.SwitchClicker>(Child(go, "power switch"));
             HarmonyLib.Traverse.Create(mediator).Field("powerSwitch").SetValue(sw);
             return sw;
         }
@@ -303,7 +303,8 @@ namespace Ectype
             {
                 GameObject go = Child(root, "item");
                 CG.Objects.CarryableObject item = go.AddComponent<CG.Objects.CarryableObject>();
-                Component grab = go.AddComponent<CG.Client.Ship.Interactions.Grabbable>();
+                go.AddComponent<CG.Client.Ship.Objects.CarryableActor>();
+                Component grab = Interactable<CG.Client.Ship.Interactions.Grabbable>(go);
                 Same(failures, "item", item, grab);
             }
             catch (Exception e) { skipped.Add("item entries (" + e.GetType().Name + ")"); }
@@ -312,7 +313,7 @@ namespace Ectype
             {
                 GameObject go = Child(root, "socket");
                 Component socket = go.AddComponent<CG.Ship.Hull.CarryablesSocket>();
-                Component si = Child(go, "socket interactable").AddComponent<CG.Client.Ship.Interactions.SocketInteractable>();
+                Component si = Interactable<CG.Client.Ship.Interactions.SocketInteractable>(Child(go, "socket interactable"));
                 Same(failures, "socket", socket, si);
             }
             catch (Exception e) { skipped.Add("socket entries (" + e.GetType().Name + ")"); }
@@ -324,7 +325,7 @@ namespace Ectype
                 GameObject tube = Child(root, "tube");
                 tube.AddComponent<CloneTube>();
                 MonoBehaviour holder = Child(tube, "holder").AddComponent<CG.Client.Ship.Interactions.DoorActor>();
-                var sw = Child(root, "held switch").AddComponent<CG.Client.Ship.Interactions.SwitchClicker>();
+                var sw = Interactable<CG.Client.Ship.Interactions.SwitchClicker>(Child(root, "held switch"));
                 sw.ControlledValue = new MemberReference<ChangeResponsiveBool> { Component = holder, Member = "x" };
                 InteractionKind fromSwitch = InteractionClassifier.Classify(InteractionClassifier.Canonical(sw), false);
                 InteractionKind fromHolder = InteractionClassifier.Classify(InteractionClassifier.Canonical(holder), false);
@@ -346,6 +347,21 @@ namespace Ectype
                              (b != null ? b.GetType().Name : "null") + ", expected " + canonical.GetType().Name);
             InteractionKind ka = InteractionClassifier.Classify(a, false), kb = InteractionClassifier.Classify(b, false);
             if (ka != kb) failures.Add(name + " classified " + ka + " and " + kb);
+        }
+
+        /// <summary>
+        /// Adds a game interactable. Interactables require a collider, and a grab handle also
+        /// requires the item's actor; both requirements name an abstract type or an interface,
+        /// which Unity cannot add by itself, so it refuses the component and AddComponent
+        /// returns null. The collider goes on first, and a refusal throws, so the probe reports
+        /// it as not run instead of classifying a null.
+        /// </summary>
+        private static T Interactable<T>(GameObject go) where T : Component
+        {
+            if (go.GetComponent<Collider>() == null) go.AddComponent<BoxCollider>();
+            T c = go.AddComponent<T>();
+            if (c == null) throw new InvalidOperationException("Unity refused AddComponent<" + typeof(T).Name + ">");
+            return c;
         }
 
         private static GameObject Child(GameObject parent, string name)

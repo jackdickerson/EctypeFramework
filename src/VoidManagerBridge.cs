@@ -67,12 +67,12 @@ namespace Ectype
         internal static void Install(Harmony harmony)
         {
             PluginInfo info;
-            if (!Chainloader.PluginInfos.TryGetValue(Guid, out info) || info.Instance == null)
+            if (!Chainloader.PluginInfos.TryGetValue(Guid, out info) || PluginLoad.AssemblyOf(info) == null)
             {
                 Plugin.Log.LogInfo("Ectype: settings menu unavailable: VoidManager not loaded.");
                 return;
             }
-            _vm = info.Instance.GetType().Assembly;
+            _vm = PluginLoad.AssemblyOf(info);
 
             try { PatchJoinCheck(harmony); }
             catch (Exception e)

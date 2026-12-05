@@ -1753,7 +1753,10 @@ namespace Ectype
             HostValueSource source = HostValueSource.LocalConfig;
             bool fromHost = false;
 
-            if (_live && PhotonNetwork.InRoom)
+            // HostValue runs this at plugin Awake. PhotonNetwork read then sets Photon up before
+            // the game's first scene, which destroys PUN's handler, and the game's connection never
+            // gets past the name server. No room exists before the game has loaded anyway.
+            if (_live && RpcContext.GameLoaded() && PhotonNetwork.InRoom)
             {
                 bool host = PhotonNetwork.IsMasterClient;
                 object boxed;

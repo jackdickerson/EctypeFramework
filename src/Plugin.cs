@@ -62,8 +62,8 @@ namespace Ectype
             }
             PatchesApplied = true;
 
-            // The framework's message types. The driver subscribes the receive path on its
-            // first frame, before any room can be joined.
+            // The framework's message types. The driver subscribes the receive path once the
+            // game has loaded, before any room can be joined.
             EctypeNet.Register(EctypeNet.AbilityActive, "ability-active",
                                AbilityActiveMessage.Receive);
             EctypeNet.Register(EctypeNet.EnemyStatus, "enemy-status",
@@ -173,11 +173,16 @@ namespace Ectype
     /// One hidden DontDestroyOnLoad driver. The asset containers are Resources-backed and do
     /// not exist at plugin Awake, so registration retries quietly until a scene has loaded
     /// them (the PerkLoadout ctor prefix usually wins the race first).
+    ///
+    /// The steps that use Photon wait until the game's state machine has left its first state
+    /// and the loading screen. Run from the first frame, they leave the game's connection at
+    /// ConnectingToNameServer for good.
     /// </summary>
     internal class EctypeDriver : MonoBehaviour
     {
         private float _nextRegister;
         private readonly HashSet<string> _failedSteps = new HashSet<string>();
+        private bool _photonReady;
 
         private void Start()
         {
@@ -193,7 +198,7 @@ namespace Ectype
             while (true)
             {
                 yield return wait;
-                Step("host room values", HostRoomValues.EndOfFrame);
+                PhotonStep("host room values", HostRoomValues.EndOfFrame);
             }
         }
 
@@ -201,6 +206,13 @@ namespace Ectype
         private void Update()
         {
             PluginLoad.DriverStarted = true;
+            if (!_photonReady)
+            {
+                _photonReady = RpcContext.GameLoaded();
+#if ECTYPE_DEV
+                if (_photonReady) Step("dev self-tests after load", DevTools.AfterGameLoaded);
+#endif
+            }
             if (Time.unscaledTime >= _nextRegister)
             {
                 _nextRegister = Time.unscaledTime + 2f;
@@ -208,31 +220,31 @@ namespace Ectype
             }
 #if ECTYPE_DEV
             Step("layout poll", DevLayout.Poll);
-            Step("dev self-test", DevSelfTest.Poll);
-            Step("status self-test", StatusSelfTest.Poll);
-            Step("session data self-test", SessionDataSelfTest.Poll);
-            Step("mod stats self-test", ModStatsSelfTest.Poll);
-            Step("mutators self-test", SessionStatMutatorsSelfTest.Poll);
-            Step("character status self-test", CharacterStatusSelfTest.Poll);
-            Step("stat contributions self-test", StatContributionsSelfTest.Poll);
+            PhotonStep("dev self-test", DevSelfTest.Poll);
+            PhotonStep("status self-test", StatusSelfTest.Poll);
+            PhotonStep("session data self-test", SessionDataSelfTest.Poll);
+            PhotonStep("mod stats self-test", ModStatsSelfTest.Poll);
+            PhotonStep("mutators self-test", SessionStatMutatorsSelfTest.Poll);
+            PhotonStep("character status self-test", CharacterStatusSelfTest.Poll);
+            PhotonStep("stat contributions self-test", StatContributionsSelfTest.Poll);
 #endif
-            Step("net", EctypeNet.Poll);
-            Step("presence", PeerPresence.Publish);
-            Step("RPC context", RpcContext.Poll);
-            Step("interaction gate", InteractionGatePatches.PollLate);
-            Step("session data", SessionData.Poll);
-            Step("session stats", SessionStats.Poll);
-            Step("mutators", SessionStatMutators.Poll);
-            Step("topology", Topology.Poll);
-            Step("holder conditions", HolderConditions.Poll);
-            Step("characterShip", CharacterShipRoute.Poll);
-            Step("enemy statuses", EnemyStatuses.Poll);
+            PhotonStep("net", EctypeNet.Poll);
+            PhotonStep("presence", PeerPresence.Publish);
+            PhotonStep("RPC context", RpcContext.Poll);
+            PhotonStep("interaction gate", InteractionGatePatches.PollLate);
+            PhotonStep("session data", SessionData.Poll);
+            PhotonStep("session stats", SessionStats.Poll);
+            PhotonStep("mutators", SessionStatMutators.Poll);
+            PhotonStep("topology", Topology.Poll);
+            PhotonStep("holder conditions", HolderConditions.Poll);
+            PhotonStep("characterShip", CharacterShipRoute.Poll);
+            PhotonStep("enemy statuses", EnemyStatuses.Poll);
             // After the status pump: an expiry this frame has released its hosts first.
-            Step("enemy abilities", EnemyAbilities.Poll);
-            Step("character statuses", CharacterStatuses.Poll);
-            Step("timed stats", TimedStatContributions.Poll);
-            Step("stat contributions", StatContributions.Poll);
-            Step("held ability starts", AbilityActiveMessage.PollHeld);
+            PhotonStep("enemy abilities", EnemyAbilities.Poll);
+            PhotonStep("character statuses", CharacterStatuses.Poll);
+            PhotonStep("timed stats", TimedStatContributions.Poll);
+            PhotonStep("stat contributions", StatContributions.Poll);
+            PhotonStep("held ability starts", AbilityActiveMessage.PollHeld);
             Step("ability bar", HudAbilityBar.Tick);
             Step("loot warm-up", LootTables.PollWarmUp);
             Step("role wording", RoleWording.Poll);
@@ -248,6 +260,12 @@ namespace Ectype
                     Plugin.Log.LogError("Ectype: driver step '" + name + "' failed, " +
                                         "suppressing further reports: " + e);
             }
+        }
+
+        /// <summary>A step that uses Photon: skipped until the game has loaded.</summary>
+        private void PhotonStep(string name, Action step)
+        {
+            if (_photonReady) Step(name, step);
         }
     }
 }

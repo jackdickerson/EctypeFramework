@@ -116,6 +116,24 @@ namespace EctypeTestHarness
             H.Log("G3 ModContent: " + n + " entr(ies), api v" + ModContent.ApiVersion);
         }
 
+        /// <summary>G4: alloys for the print rows, through the game's own path: the supplies
+        /// manager's owner (the master client) sends the new total to every client.</summary>
+        internal static void G4()
+        {
+            GameSessionSuppliesManager m = GameSessionSuppliesManager.Instance;
+            if (m == null) { H.Log("G4 no supplies manager here; start a mission first"); return; }
+            if (m.photonView == null || !m.photonView.IsMine)
+            {
+                H.Log("G4 this client does not own the supplies manager; press G4 on the host");
+                return;
+            }
+            int before = m.AlloyAmount;
+            m.ModifyAlloyCount(GrantAlloys, ResourceChangeAlloy.DEBUG, GUIDUnion.Empty());
+            H.Log("G4 alloys " + before + " -> " + (before + GrantAlloys) + " sent");
+        }
+
+        private const int GrantAlloys = 200;
+
         internal static void Dump()
         {
             H.Log("S1 content: heatsink " + (Registrations.Heatsink != null ? Registrations.Heatsink.State.ToString() : "not published") +

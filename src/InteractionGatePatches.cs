@@ -47,9 +47,9 @@ namespace Ectype
     /// client side.
     ///
     /// A registered gate asks for <see cref="RpcContext"/>'s hooks, and the ownership event hook
-    /// is patched from the driver once a gate is registered and the game's state machine has
-    /// left its loading states: patching PhotonNetwork at start-up sets Photon up before the game
-    /// does, and its connection then never gets past the name server.
+    /// is patched from the driver once a gate is registered and Photon's client is idle:
+    /// patching a Photon method while the client is connecting leaves the connection at the
+    /// name server for good.
     /// </summary>
     internal static class InteractionGatePatches
     {
@@ -178,8 +178,8 @@ namespace Ectype
 
         /// <summary>
         /// Driver step. Prunes the classifier's registrations of destroyed controls on a slow
-        /// timer, and patches the ownership event hook once, when a gate is registered and the
-        /// game's state machine has left its first state and the loading screen. With no gate
+        /// timer, and patches the ownership event hook once, when a gate is registered and
+        /// Photon's client is idle (<see cref="RpcContext.PhotonIdle"/>). With no gate
         /// ever registered, Photon is never patched here. The RPC and event senders come from
         /// <see cref="RpcContext"/>, whose hooks a registered gate asks for.
         /// </summary>
@@ -190,7 +190,7 @@ namespace Ectype
 #if ECTYPE_DEV
             PollPickupCheck();
 #endif
-            if (_photonPatched || _harmony == null || !InteractionGate.AnyRegistered || !RpcContext.GameLoaded()) return;
+            if (_photonPatched || _harmony == null || !InteractionGate.AnyRegistered || !RpcContext.PhotonIdle()) return;
             _photonPatched = true;
             int ok = 0, total = 0;
             PatchPhoton(ref ok, ref total, typeof(PhotonNetwork), "OnEvent", typeof(InteractionGatePatches),

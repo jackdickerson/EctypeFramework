@@ -121,7 +121,7 @@ namespace EctypeTestHarness
         }
 
         /// <summary>Every frame: each ship's hull the first time Topology names it, and this
-        /// player's health 1 s after a spawn or a revival.</summary>
+        /// player's health 1 s and 3 s after a spawn or a revival.</summary>
         internal static void Update()
         {
             int stamp = Topology.Stamp;
@@ -160,6 +160,9 @@ namespace EctypeTestHarness
             {
                 _healthLogAt = -1f;
                 LogHealth();
+                // A revival can read near zero at 1 s and be healed full on the game's next
+                // tick; the second reading is the one row 1.22 judges.
+                Scheduler.After(2f, "F6", LogHealth);
             }
         }
 

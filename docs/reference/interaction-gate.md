@@ -228,10 +228,10 @@ owner side reads the sender of the RPC now running on the part's own network obj
 [`RpcContext`](rpc-context.md), and the socket request being dispatched from the event it
 records. Registering a gate asks for `RpcContext`'s hooks.
 
-The ownership event hook goes on once a gate is registered and the game's state machine has
-left its first state and the loading screen, never at plugin load: patching `PhotonNetwork` at
-start-up sets Photon up before the game does, and the game's connection then never gets past
-the name server. With no gate registered it is never installed. Until these hooks are in, the
+The ownership event hook goes on once a gate is registered and Photon's client is idle
+(connected to the master server, in the lobby or a room, or disconnected), never while the
+client is connecting: patching a Photon method then leaves the connection at the name server
+for good. With no gate registered it is never installed. Until these hooks are in, the
 owner-side checks that rely on them (power, panel, synced-switch and socket requests, ownership
 changes) let everything through.
 
@@ -356,7 +356,7 @@ consistency rule, which is why the vocabulary would be closed rather than free c
 | `Ectype: interaction gate '<id>' refused <Kind> <object> by player <n> (Owner)[: <reason>] (further refusals of this kind to this player are logged in verbose mode only).` | The first owner-side refusal of a kind to a player by a gate. |
 | `Ectype: interaction gate '<id>' refused <Kind> <object> by player <n> (<Client or Owner>)[: <reason>].` (verbose) | A client-side refusal, logged when it differs from the last one logged, and each repeated owner-side one. |
 | `Ectype: interaction gate: <n> of <m> hooks patched; the Photon hooks wait for the game to load.` | At load. A missing hook has its own line naming the member and what is left unchecked. |
-| `Ectype: interaction gate: <n> of <m> Photon hooks patched after the game loaded.` | Once per launch, once a gate is registered and the game has left its loading screen. |
+| `Ectype: interaction gate: <n> of <m> Photon hooks patched after the game loaded.` | Once per launch, once a gate is registered and Photon's client is idle (in the lobby, a few seconds after the intro). |
 | `Ectype: dev check: a refused pick-up left the carry interaction unlocked.` or `Ectype: dev check: FAILED - the carry interaction is still locked 0.5 s after a refused pick-up (or a new pick-up started within that time).` (dev tools build only) | Half a second after the local player's pick-up was refused. |
 | `Ectype: interaction gate: <Type>.<method> not found (game update?); <what is left unchecked>.`, `... (Photon update?); ...`, `... could not be patched; <what is left unchecked>: <message>` | One chokepoint is missing; the rest work. |
 | `Ectype: interaction gate: <Type>.<member> not found (game update?).`, `Ectype: interaction gate: <Type>.<method> not usable (game update?); <consequence>.` | A classifier registration seam is missing; those controls classify by type and parents alone. |

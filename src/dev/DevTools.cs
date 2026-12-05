@@ -31,15 +31,21 @@ namespace Ectype
             // the workbench switch only decides whether the F5 menu can reload it mid-session.
             DevLayout.Reload();
             NetSelfTest.Run();
-            StatusSelfTest.RunOutbox();
-            StatusSelfTest.RunPartsOffline();
-            InteractionGateDev.SelfTest();
             InteractionGateDev.Bind(cfg);
             ContentSelfTest.Run();
-            CharacterStatusSelfTest.RunOffline();
             DiscoverySelfTest.Run();
             IdentifiersSelfTest.Run();
             ScopeSelfTest.Run();
+        }
+
+        /// <summary>The self-tests that use Photon (the server clock, the local actor), run once
+        /// by the driver when the game has loaded, for the reason the driver gives.</summary>
+        public static void AfterGameLoaded()
+        {
+            StatusSelfTest.RunOutbox();
+            StatusSelfTest.RunPartsOffline();
+            InteractionGateDev.SelfTest();
+            CharacterStatusSelfTest.RunOffline();
         }
 
         private static void Bind(ConfigFile cfg)

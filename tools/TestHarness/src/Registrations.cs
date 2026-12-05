@@ -87,14 +87,15 @@ namespace EctypeTestHarness
         internal static void RegisterAll(ConfigFile config)
         {
             _mark = FrameworkLogWatch.Instance.Mark;
-            Statuses.RegisterTemplates();
-            RegisterValues(config);
-            RegisterContributions();
-            RegisterMutators();
-            RegisterStatsFiles();
+            if (!Plugin.Skips("statuses")) Statuses.RegisterTemplates();
+            if (!Plugin.Skips("values")) RegisterValues(config);
+            if (!Plugin.Skips("contributions")) RegisterContributions();
+            if (!Plugin.Skips("mutators")) RegisterMutators();
+            if (!Plugin.Skips("stats")) RegisterStatsFiles();
             Add("role " + Ids.RoleId + " (H2)", false,
                 () => RoleRegistry.IsAvailableInRoom(Ids.RoleId) ? State.Accepted
                     : FrameworkLogWatch.Instance.Find(0, Ids.RoleId, "reject") != null ? State.Refused : State.Pending);
+            if (Plugin.Skips("content")) return;
             Content.Queue();
             Add("content Harness Heatsink (G1)", false, () => Heatsink == null ? State.Pending : FromHandle(Heatsink.State));
             Add("content Harness Terminal (G2)", false, () => Terminal == null ? State.Pending : FromHandle(Terminal.State));
@@ -168,6 +169,12 @@ namespace EctypeTestHarness
         private static void E4Changed(string which)
         {
             int a = PairA.Value, b = PairB.Value;
+            if (!Photon.Pun.PhotonNetwork.InRoom)
+            {
+                // Leaving the room resets every host room value to its default.
+                H.Log("E4 handler (" + which + " reset on leaving the room) a=" + a + " b=" + b);
+                return;
+            }
             if (Photon.Pun.PhotonNetwork.IsMasterClient)
             {
                 // The host's handler runs inside its own Set, before the other value is set.
